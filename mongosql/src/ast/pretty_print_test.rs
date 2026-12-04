@@ -550,10 +550,57 @@ mod identifier {
     expression_printer_test!(empty, expected = "``", input = "``");
     expression_printer_test!(is_keyword, expected = "`is`", input = "`is`");
     expression_printer_test!(
+        keyword_suffix_is_not_keyword,
+        expected = "orbit",
+        input = "orbit"
+    );
+    expression_printer_test!(
+        keyword_prefix_is_not_keyword,
+        expected = "bitter",
+        input = "bitter"
+    );
+    expression_printer_test!(keyword_exact_match, expected = "`bit`", input = "`bit`");
+    expression_printer_test!(
         delimited_non_keyword_retains_delimiters,
         expected = "`foo`",
         input = "`foo`"
     );
+    expression_printer_test!(
+        multi_word_keyword_is_delimited,
+        expected = "`not like`",
+        input = "`not like`"
+    );
+    expression_printer_test!(
+        multi_word_non_keyword_is_delimited,
+        expected = "`knot like`",
+        input = "`knot like`"
+    );
+}
+
+mod keywords {
+    use crate::ast::pretty_print::KEYWORDS;
+
+    #[test]
+    fn multi_word_keywords_match_exactly() {
+        for kw in ["not like", "NOT LIKE", "not   like", "not\tlike", "not in"] {
+            assert!(KEYWORDS.is_match(kw), "expected {kw:?} to be a keyword");
+        }
+    }
+
+    #[test]
+    fn multi_word_keywords_do_not_match_partially() {
+        for s in [
+            "knot like",
+            "not liked",
+            "knot liked",
+            " not like",
+            "not like ",
+            "cannot in",
+            "not inside",
+        ] {
+            assert!(!KEYWORDS.is_match(s), "expected {s:?} not to be a keyword");
+        }
+    }
 }
 
 mod is {
