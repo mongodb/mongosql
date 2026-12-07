@@ -1297,35 +1297,30 @@ impl ConstantFoldExprVisitor<'_> {
             //   - "2018-03-03T12:00:00Z"
             //   - "2018-03-03T12:00:00+0500"
             LiteralValue::String(v) => {
-                // Check if string ends with timezone offset: +HHMM or -HHMM
-                let has_timezone_offset = v.len() >= 5 && {
-                    let last_5 = &v[v.len() - 5..];
-                    let bytes = last_5.as_bytes();
-                    (bytes[0] == b'+' || bytes[0] == b'-')
-                        && bytes[1..].iter().all(|b| b.is_ascii_digit())
-                };
+                use chrono::{DateTime, NaiveDate, NaiveDateTime};
 
-                // If it ends with 'Z' or '+/-HHMM', we can attempt to parse it directly. That is,
-                // if it matches the format YYYY-MM-DD(T| )HH:mm:SS((.ms)?Z|(+|-)HHMM)?, where `?`
-                // denotes optional.
-                let chrono_dt: Option<chrono::DateTime<Utc>> =
-                    if v.ends_with('Z') || has_timezone_offset {
-                        v.parse().ok()
-                    } else if v.len() == 10 {
-                        // If it does not end with 'Z' or '+/-HHMM' and is length 10, we assume it
-                        // is in YYYY-MM-DD format. We append the T00:00:00Z time to the string so
-                        // that we can attempt to parse it into a chrono::DateTime<Utc>.
-                        let mut s = v.to_string();
-                        s.push_str("T00:00:00Z");
-                        s.parse().ok()
-                    } else {
-                        // If it does not end with 'Z' or '+/-HHMM' and is not length 10, we assume
-                        // it is in YYYY-MM-DD(T| )HH:mm:SS(.ms)? format. We append the 'Z' to the
-                        // string so we can attempt to parse it into a chrono::DateTime<Utc>.
-                        let mut s = v.to_string();
-                        s.push('Z');
-                        s.parse().ok()
-                    };
+                // Formats that carry their own offset ('Z' or +/-HHMM)
+                const OFFSET_FORMATS: [&str; 2] =
+                    ["%Y-%m-%dT%H:%M:%S%.f%#z", "%Y-%m-%d %H:%M:%S%.f%#z"];
+                // Formats with no offset. These are interpreted as UTC.
+                const NAIVE_FORMATS: [&str; 2] = ["%Y-%m-%dT%H:%M:%S%.f", "%Y-%m-%d %H:%M:%S%.f"];
+
+                let chrono_dt: Option<DateTime<Utc>> = OFFSET_FORMATS
+                    .iter()
+                    .find_map(|f| DateTime::parse_from_str(v, f).ok())
+                    .map(|dt| dt.with_timezone(&Utc))
+                    .or_else(|| {
+                        NAIVE_FORMATS
+                            .iter()
+                            .find_map(|f| NaiveDateTime::parse_from_str(v, f).ok())
+                            // A bare YYYY-MM-DD is midnight UTC.
+                            .or_else(|| {
+                                NaiveDate::parse_from_str(v, "%Y-%m-%d")
+                                    .ok()
+                                    .and_then(|d| d.and_hms_opt(0, 0, 0))
+                            })
+                            .map(|ndt| ndt.and_utc())
+                    });
 
                 // We cannot guarantee our format here supports everything that MongoDB supports,
                 // so we instead fall back to the original cast expression when our attempt to
