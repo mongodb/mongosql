@@ -4411,6 +4411,40 @@ mod cast {
             }),
         );
 
+        // chrono's permissive `%#z` also accepts `+HH:MM` and `+HH` offsets. The previous
+        // implementation only recognized a trailing `+/-HHMM`, so these were left as Casts.
+        test_constant_fold!(
+            from_string_with_colon_and_hour_only_timezone_offset,
+            expected = Stage::Array(ArraySource {
+                alias: "".into(),
+                array: vec![
+                    Expression::Literal(LiteralValue::DateTime(*DATE_WITH_TZ_OFFSET)),
+                    Expression::Literal(LiteralValue::DateTime(*DATE_WITH_TZ_OFFSET)),
+                    Expression::Literal(LiteralValue::DateTime(*DATE_WITH_TZ_OFFSET)),
+                    Expression::Literal(LiteralValue::DateTime(*DATE_WITH_TZ_OFFSET)),
+                    Expression::Literal(LiteralValue::DateTime(*DATE_WITH_NEGATIVE_TZ_OFFSET)),
+                    Expression::Literal(LiteralValue::DateTime(*DATE_WITH_MS_AND_TZ_OFFSET)),
+                ],
+                cache: SchemaCache::new(),
+            }),
+            expected_changed = true,
+            input = Stage::Array(ArraySource {
+                alias: "".into(),
+                array: [
+                    "2018-03-03T12:00:00+05:00",
+                    "2018-03-03 12:00:00+05:00",
+                    "2018-03-03T12:00:00+05",
+                    "2018-03-03 12:00:00+05",
+                    "2018-03-03T12:00:00-05:00",
+                    "2018-03-03T12:00:00.250+05:00",
+                ]
+                .into_iter()
+                .map(date_string_cast)
+                .collect(),
+                cache: SchemaCache::new(),
+            }),
+        );
+
         // None of these are valid date strings, so none can be folded.
         test_constant_fold_no_op!(
             malformed_strings_to_date,
