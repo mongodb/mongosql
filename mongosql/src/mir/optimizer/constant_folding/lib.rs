@@ -1300,9 +1300,11 @@ impl ConstantFoldExprVisitor<'_> {
                 use chrono::{DateTime, NaiveDate, NaiveDateTime};
 
                 // Formats that carry their own offset ('Z' or +/-HHMM)
+                // Ex: "2018-03-03T12:00:00.12+0500" and "2018-03-03 12:00:00Z"
                 const OFFSET_FORMATS: [&str; 2] =
                     ["%Y-%m-%dT%H:%M:%S%.f%#z", "%Y-%m-%d %H:%M:%S%.f%#z"];
                 // Formats with no offset. These are interpreted as UTC.
+                // Ex: "2021-05-11T12:00:00.25" and "2021-05-11 12:00:00"
                 const NAIVE_FORMATS: [&str; 2] = ["%Y-%m-%dT%H:%M:%S%.f", "%Y-%m-%d %H:%M:%S%.f"];
 
                 let chrono_dt: Option<DateTime<Utc>> = OFFSET_FORMATS
