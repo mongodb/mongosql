@@ -74,6 +74,42 @@ mod test_get_namespaces {
         db = "mydb",
         query = "not a valid query",
     );
+
+    test_get_namespaces!(
+        with_query,
+        expected = Ok(set![agg_ast::definitions::Namespace {
+            database: "mydb".into(),
+            collection: "foo".into()
+        }]),
+        db = "mydb",
+        query = "with t as (select a from foo) (select * from t)",
+    );
+
+    test_get_namespaces!(
+        with_query_unused,
+        expected = Ok(set![agg_ast::definitions::Namespace {
+            database: "mydb".into(),
+            collection: "bar".into()
+        }]),
+        db = "mydb",
+        query = "with t as (select a from foo) (select * from bar)",
+    );
+
+    test_get_namespaces!(
+        with_query_same_name_as_qualified_collection,
+        expected = Ok(set![
+            agg_ast::definitions::Namespace {
+                database: "mydb".into(),
+                collection: "bar".into()
+            },
+            agg_ast::definitions::Namespace {
+                database: "otherdb".into(),
+                collection: "foo".into()
+            }
+        ]),
+        db = "mydb",
+        query = "with foo as (select a from bar) (select * from foo as f1 join otherdb.foo as f2)",
+    );
 }
 
 mod test_mql_schema_env_to_json_schema {

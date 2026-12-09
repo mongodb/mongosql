@@ -5,9 +5,10 @@ use crate::ast::{
 };
 use std::collections::BTreeMap;
 
-/// Finds all Unary Expressions where the operator is not, and the expression is a comparison,
-/// and rewrites as the negation of the internal comparison expression.
-/// Example: NOT (a = b) becomes a <> b
+/// Replaces each unqualified reference to a query named in a top-level WITH clause with a derived
+/// source containing that query, and drops the WITH clause.
+/// Example: WITH t AS (SELECT * FROM foo) (SELECT * FROM t) becomes
+/// SELECT * FROM (SELECT * FROM foo) AS t
 pub struct WithQueryRewritePass;
 
 impl Pass for WithQueryRewritePass {

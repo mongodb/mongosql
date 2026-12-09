@@ -1132,6 +1132,20 @@ mod with_query {
         expected = Ok("SELECT * FROM foo.bar AS bar"),
         input = "WITH bar AS (SELECT a FROM baz) (SELECT * FROM foo.bar AS bar)",
     );
+
+    test_rewrite!(
+        rewrite_in_subquery_expression,
+        pass = WithQueryRewritePass,
+        expected = Ok("SELECT * FROM bar WHERE EXISTS(SELECT * FROM (SELECT a FROM foo) AS t)"),
+        input = "WITH t AS (SELECT a FROM foo) (SELECT * FROM bar WHERE EXISTS(SELECT * FROM t))",
+    );
+
+    test_rewrite!(
+        do_not_rewrite_same_name_collection_in_own_definition,
+        pass = WithQueryRewritePass,
+        expected = Ok("SELECT * FROM (SELECT a FROM foo) AS foo"),
+        input = "WITH foo AS (SELECT a FROM foo) (SELECT * FROM foo)",
+    );
 }
 
 mod not {
