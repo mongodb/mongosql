@@ -64,6 +64,14 @@ lazy_static! {
         let chrono_dt: chrono::DateTime<Utc> = "2018-03-03T12:00:00+0500".parse().unwrap();
         chrono_dt.into()
     };
+    static ref DATE_WITH_NEGATIVE_TZ_OFFSET: bson::DateTime = {
+        let chrono_dt: chrono::DateTime<Utc> = "2018-03-03T12:00:00-0500".parse().unwrap();
+        chrono_dt.into()
+    };
+    static ref DATE_WITH_MS_AND_TZ_OFFSET: bson::DateTime = {
+        let chrono_dt: chrono::DateTime<Utc> = "2018-03-03T12:00:00.250+0500".parse().unwrap();
+        chrono_dt.into()
+    };
     static ref DATE_WITHOUT_TIME: bson::DateTime = {
         let chrono_dt: chrono::DateTime<Utc> = "2014-01-01T00:00:00Z".parse().unwrap();
         chrono_dt.into()
@@ -4128,6 +4136,16 @@ mod cast {
     mod to_datetime {
         use super::*;
 
+        fn date_string_cast(s: &str) -> Expression {
+            Expression::Cast(CastExpr {
+                expr: Expression::Literal(LiteralValue::String(s.into())).into(),
+                to: Type::Datetime,
+                on_null: Expression::Literal(LiteralValue::Null).into(),
+                on_error: Expression::Literal(LiteralValue::Null).into(),
+                is_nullable: true,
+            })
+        }
+
         test_constant_fold_cast_literal!(
             from_datetime_non_literal,
             expected_expr = Expression::Reference(("bar", 0u16).into()),
@@ -4311,6 +4329,140 @@ mod cast {
             expected_expr = Expression::Literal(LiteralValue::DateTime(*DATE_WITHOUT_TIME)),
             input_expr = Expression::Literal(LiteralValue::String("2014-01-01".into())),
             input_to = Type::Datetime,
+        );
+
+        test_constant_fold!(
+            from_string_with_negative_timezone_offset,
+            expected = Stage::Array(ArraySource {
+                alias: "".into(),
+                array: vec![
+                    Expression::Literal(LiteralValue::DateTime(*DATE_WITH_NEGATIVE_TZ_OFFSET)),
+                    Expression::Literal(LiteralValue::DateTime(*DATE_WITH_NEGATIVE_TZ_OFFSET)),
+                ],
+                cache: SchemaCache::new(),
+            }),
+            expected_changed = true,
+            input = Stage::Array(ArraySource {
+                alias: "".into(),
+                array: ["2018-03-03T12:00:00-0500", "2018-03-03 12:00:00-0500"]
+                    .into_iter()
+                    .map(date_string_cast)
+                    .collect(),
+                cache: SchemaCache::new(),
+            }),
+        );
+
+        test_constant_fold!(
+            from_string_with_milliseconds_and_timezone_offset,
+            expected = Stage::Array(ArraySource {
+                alias: "".into(),
+                array: vec![
+                    Expression::Literal(LiteralValue::DateTime(*DATE_WITH_MS_AND_TZ_OFFSET)),
+                    Expression::Literal(LiteralValue::DateTime(*DATE_WITH_MS_AND_TZ_OFFSET)),
+                ],
+                cache: SchemaCache::new(),
+            }),
+            expected_changed = true,
+            input = Stage::Array(ArraySource {
+                alias: "".into(),
+                array: [
+                    "2018-03-03T12:00:00.250+0500",
+                    "2018-03-03 12:00:00.250+0500"
+                ]
+                .into_iter()
+                .map(date_string_cast)
+                .collect(),
+                cache: SchemaCache::new(),
+            }),
+        );
+
+        // chrono accepts unpadded months and days (e.g. `2014-1-1`)
+        test_constant_fold!(
+            from_string_with_single_digit_month_and_day,
+            expected = Stage::Array(ArraySource {
+                alias: "".into(),
+                array: vec![
+                    Expression::Literal(LiteralValue::DateTime(*DATE_WITHOUT_TIME)),
+                    Expression::Literal(LiteralValue::DateTime(*DATE_WITHOUT_TIME)),
+                    Expression::Literal(LiteralValue::DateTime(*DATE_WITHOUT_TIME)),
+                    Expression::Literal(LiteralValue::DateTime(*DATE_WITHOUT_TIME)),
+                    Expression::Literal(LiteralValue::DateTime(*DATE_WITHOUT_MS)),
+                    Expression::Literal(LiteralValue::DateTime(*DATE_WITHOUT_MS)),
+                    Expression::Literal(LiteralValue::DateTime(*DATE_WITHOUT_MS)),
+                ],
+                cache: SchemaCache::new(),
+            }),
+            expected_changed = true,
+            input = Stage::Array(ArraySource {
+                alias: "".into(),
+                array: [
+                    "2014-1-1",
+                    "2014-01-1",
+                    "2014-1-01",
+                    "2014-1-1T00:00:00Z",
+                    "2014-1-1T08:15:39Z",
+                    "2014-1-1 08:15:39Z",
+                    "2014-1-1 08:15:39",
+                ]
+                .into_iter()
+                .map(date_string_cast)
+                .collect(),
+                cache: SchemaCache::new(),
+            }),
+        );
+
+        // chrono's permissive `%#z` also accepts `+HH:MM` and `+HH` offsets. The previous
+        // implementation only recognized a trailing `+/-HHMM`, so these were left as Casts.
+        test_constant_fold!(
+            from_string_with_colon_and_hour_only_timezone_offset,
+            expected = Stage::Array(ArraySource {
+                alias: "".into(),
+                array: vec![
+                    Expression::Literal(LiteralValue::DateTime(*DATE_WITH_TZ_OFFSET)),
+                    Expression::Literal(LiteralValue::DateTime(*DATE_WITH_TZ_OFFSET)),
+                    Expression::Literal(LiteralValue::DateTime(*DATE_WITH_TZ_OFFSET)),
+                    Expression::Literal(LiteralValue::DateTime(*DATE_WITH_TZ_OFFSET)),
+                    Expression::Literal(LiteralValue::DateTime(*DATE_WITH_NEGATIVE_TZ_OFFSET)),
+                    Expression::Literal(LiteralValue::DateTime(*DATE_WITH_MS_AND_TZ_OFFSET)),
+                ],
+                cache: SchemaCache::new(),
+            }),
+            expected_changed = true,
+            input = Stage::Array(ArraySource {
+                alias: "".into(),
+                array: [
+                    "2018-03-03T12:00:00+05:00",
+                    "2018-03-03 12:00:00+05:00",
+                    "2018-03-03T12:00:00+05",
+                    "2018-03-03 12:00:00+05",
+                    "2018-03-03T12:00:00-05:00",
+                    "2018-03-03T12:00:00.250+05:00",
+                ]
+                .into_iter()
+                .map(date_string_cast)
+                .collect(),
+                cache: SchemaCache::new(),
+            }),
+        );
+
+        // None of these are valid date strings, so none can be folded.
+        test_constant_fold_no_op!(
+            malformed_strings_to_date,
+            Stage::Array(ArraySource {
+                alias: "".into(),
+                array: [
+                    "",
+                    "not a date",
+                    "2014-01-01T",
+                    "2014-01-01T25:00:00Z",
+                    "2014-13-01",
+                    "2014-01-01T08:15",
+                ]
+                .into_iter()
+                .map(date_string_cast)
+                .collect(),
+                cache: SchemaCache::new(),
+            })
         );
 
         // An unparseable date string cannot be folded and is left as a Cast, to be

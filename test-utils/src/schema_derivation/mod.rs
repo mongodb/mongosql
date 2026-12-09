@@ -34,7 +34,9 @@ impl TestGenerator for SchemaDerivationTestGenerator {
         write!(
             generated_test_file,
             include_str!("../templates/schema_derivation_test_header_template"),
-            path = canonicalized_path,
+            // Escape backslashes so Windows paths (e.g. `\\?\D:\...`) are valid inside the
+            // generated Rust string literal. This is a no-op for Unix paths.
+            path = canonicalized_path.replace('\\', "\\\\"),
         )
         .map_err(|e| {
             cti_err::Io(
