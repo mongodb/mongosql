@@ -18,7 +18,7 @@ use bson::{Decimal128, oid::ObjectId};
 use lazy_static::lazy_static;
 use std::collections::BTreeMap;
 use std::str::FromStr;
-use time::{UtcDateTime, macros::format_description, parsing::Parsed};
+use time::{PrimitiveDateTime, UtcOffset, macros::format_description, parsing::Parsed};
 
 #[derive(Clone)]
 pub(crate) struct ConstantFoldExprVisitor<'a> {
@@ -69,8 +69,19 @@ pub(super) fn parse_date_string(s: &str) -> Option<bson::DateTime> {
         return None;
     }
     // A missing offset (including a literal Z/z, which sets no offset field) means UTC.
-    let dt = UtcDateTime::try_from(parsed).ok()?;
-    let millis = i64::try_from(dt.unix_timestamp_nanos().div_euclid(1_000_000)).ok()?;
+    // We deliberately avoid `UtcDateTime::try_from(parsed)`: it converts to UTC internally
+    // and panics when the offset pushes the date past +-9999 years (e.g. 9999-12-31T23:59:59-05:00).
+    let offset = UtcOffset::from_hms(
+        parsed.offset_hour().unwrap_or(0),
+        parsed.offset_minute_signed().unwrap_or(0),
+        0,
+    )
+    .ok()?;
+    let nanos = PrimitiveDateTime::try_from(parsed)
+        .ok()?
+        .assume_offset(offset)
+        .unix_timestamp_nanos();
+    let millis = i64::try_from(nanos.div_euclid(1_000_000)).ok()?;
     Some(bson::DateTime::from_millis(millis))
 }
 
