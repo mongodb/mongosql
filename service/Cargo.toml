@@ -40,7 +40,8 @@ opentelemetry_sdk = { version = "0.31.0", features = ["rt-tokio", "trace"] }
 opentelemetry-otlp = { version = "0.31.0", features = ["grpc-tonic"] }
 opentelemetry-stdout = "0.31.0"
 tracing = { workspace = true }
-tracing-subscriber = { workspace = true, features = ["env-filter", "fmt", "chrono", "time"]}
+tracing-subscriber = { workspace = true, features = ["env-filter", "fmt", "time"] }
+time = { workspace = true, features = ["formatting", "macros", "local-offset"] }
 
 [dev-dependencies]
 tokio = { workspace = true, features = ["full"] }

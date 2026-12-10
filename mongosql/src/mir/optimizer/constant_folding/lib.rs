@@ -56,7 +56,7 @@ const DATE_STRING_FORMAT: &[time::format_description::BorrowedFormatItem<'static
 
 /// Parses a date string. Returns None for anything we don't recognize, so the caller
 /// keeps the Cast and lets MongoDB decide. Millisecond conversion floors (toward
-/// negative infinity), matching the behavior of the previous chrono-based parser.
+/// negative infinity), matching the long-standing behavior of this folding.
 pub(super) fn parse_date_string(s: &str) -> Option<bson::DateTime> {
     // Hour defaults to 0 so a bare date (no time part) becomes midnight.
     let mut parsed = Parsed::new().with_hour_24(0)?;
@@ -64,7 +64,7 @@ pub(super) fn parse_date_string(s: &str) -> Option<bson::DateTime> {
     if !rest.is_empty() {
         return None;
     }
-    // time accepts offsets up to +-25:59; chrono (our previous parser) rejected >= 24h.
+    // time accepts offsets up to +-25:59; we reject offsets of 24h or more.
     if parsed.offset_hour().is_some_and(|h| h.unsigned_abs() >= 24) {
         return None;
     }
