@@ -1,4 +1,3 @@
-use chrono::Utc;
 use lazy_static::lazy_static;
 use std::str::FromStr;
 
@@ -52,30 +51,18 @@ macro_rules! test_constant_fold_no_op {
 lazy_static! {
     static ref OID: bson::oid::ObjectId =
         bson::oid::ObjectId::parse_str("507f1f77bcf86cd799439011").unwrap();
-    static ref DATE_WITH_MS: bson::DateTime = {
-        let chrono_dt: chrono::DateTime<Utc> = "2014-01-01T08:15:39.736Z".parse().unwrap();
-        chrono_dt.into()
-    };
-    static ref DATE_WITHOUT_MS: bson::DateTime = {
-        let chrono_dt: chrono::DateTime<Utc> = "2014-01-01T08:15:39Z".parse().unwrap();
-        chrono_dt.into()
-    };
-    static ref DATE_WITH_TZ_OFFSET: bson::DateTime = {
-        let chrono_dt: chrono::DateTime<Utc> = "2018-03-03T12:00:00+0500".parse().unwrap();
-        chrono_dt.into()
-    };
-    static ref DATE_WITH_NEGATIVE_TZ_OFFSET: bson::DateTime = {
-        let chrono_dt: chrono::DateTime<Utc> = "2018-03-03T12:00:00-0500".parse().unwrap();
-        chrono_dt.into()
-    };
-    static ref DATE_WITH_MS_AND_TZ_OFFSET: bson::DateTime = {
-        let chrono_dt: chrono::DateTime<Utc> = "2018-03-03T12:00:00.250+0500".parse().unwrap();
-        chrono_dt.into()
-    };
-    static ref DATE_WITHOUT_TIME: bson::DateTime = {
-        let chrono_dt: chrono::DateTime<Utc> = "2014-01-01T00:00:00Z".parse().unwrap();
-        chrono_dt.into()
-    };
+    static ref DATE_WITH_MS: bson::DateTime =
+        bson::DateTime::parse_rfc3339_str("2014-01-01T08:15:39.736Z").unwrap();
+    static ref DATE_WITHOUT_MS: bson::DateTime =
+        bson::DateTime::parse_rfc3339_str("2014-01-01T08:15:39Z").unwrap();
+    static ref DATE_WITH_TZ_OFFSET: bson::DateTime =
+        bson::DateTime::parse_rfc3339_str("2018-03-03T12:00:00+05:00").unwrap();
+    static ref DATE_WITH_NEGATIVE_TZ_OFFSET: bson::DateTime =
+        bson::DateTime::parse_rfc3339_str("2018-03-03T12:00:00-05:00").unwrap();
+    static ref DATE_WITH_MS_AND_TZ_OFFSET: bson::DateTime =
+        bson::DateTime::parse_rfc3339_str("2018-03-03T12:00:00.250+05:00").unwrap();
+    static ref DATE_WITHOUT_TIME: bson::DateTime =
+        bson::DateTime::parse_rfc3339_str("2014-01-01T00:00:00Z").unwrap();
     static ref INT_DEC: bson::Decimal128 = bson::Decimal128::from_str("3").unwrap();
     static ref DOUBLE_DEC: bson::Decimal128 =
         bson::Decimal128::from_str(&format!("{}", std::f64::consts::PI)).unwrap();
@@ -4376,7 +4363,7 @@ mod cast {
             }),
         );
 
-        // chrono accepts unpadded months and days (e.g. `2014-1-1`)
+        // We accept unpadded months and days (e.g. `2014-1-1`).
         test_constant_fold!(
             from_string_with_single_digit_month_and_day,
             expected = Stage::Array(ArraySource {
@@ -4411,8 +4398,7 @@ mod cast {
             }),
         );
 
-        // chrono's permissive `%#z` also accepts `+HH:MM` and `+HH` offsets. The previous
-        // implementation only recognized a trailing `+/-HHMM`, so these were left as Casts.
+        // We accept `+HH:MM` and `+HH` offsets in addition to `+HHMM`.
         test_constant_fold!(
             from_string_with_colon_and_hour_only_timezone_offset,
             expected = Stage::Array(ArraySource {
@@ -4443,6 +4429,51 @@ mod cast {
                 .collect(),
                 cache: SchemaCache::new(),
             }),
+        );
+
+        // Millisecond conversion floors toward negative infinity for pre-epoch values.
+        test_constant_fold!(
+            from_string_pre_epoch_sub_millisecond_floors,
+            expected = Stage::Array(ArraySource {
+                alias: "".into(),
+                array: vec![Expression::Literal(LiteralValue::DateTime(
+                    bson::DateTime::from_millis(-1)
+                ))],
+                cache: SchemaCache::new(),
+            }),
+            expected_changed = true,
+            input = Stage::Array(ArraySource {
+                alias: "".into(),
+                array: vec![date_string_cast("1969-12-31T23:59:59.9995Z")],
+                cache: SchemaCache::new(),
+            }),
+        );
+
+        test_constant_fold!(
+            from_string_with_lowercase_z,
+            expected = Stage::Array(ArraySource {
+                alias: "".into(),
+                array: vec![Expression::Literal(LiteralValue::DateTime(
+                    *DATE_WITHOUT_MS
+                ))],
+                cache: SchemaCache::new(),
+            }),
+            expected_changed = true,
+            input = Stage::Array(ArraySource {
+                alias: "".into(),
+                array: vec![date_string_cast("2014-01-01T08:15:39z")],
+                cache: SchemaCache::new(),
+            }),
+        );
+
+        // Offsets of 24 hours or more are not valid, so the Cast is kept for MongoDB to evaluate.
+        test_constant_fold_no_op!(
+            from_string_invalid_offset_retains_cast,
+            Stage::Array(ArraySource {
+                alias: "".into(),
+                array: vec![date_string_cast("2018-03-03T12:00:00+24:00")],
+                cache: SchemaCache::new(),
+            })
         );
 
         // None of these are valid date strings, so none can be folded.

@@ -15,7 +15,6 @@ use crate::{
     schema::{Atomic, NULLISH, Satisfaction, Schema},
 };
 use bson::{Decimal128, oid::ObjectId};
-use chrono::Utc;
 use lazy_static::lazy_static;
 use std::collections::BTreeMap;
 use std::str::FromStr;
@@ -58,8 +57,6 @@ const DATE_STRING_FORMAT: &[time::format_description::BorrowedFormatItem<'static
 /// Parses a date string. Returns None for anything we don't recognize, so the caller
 /// keeps the Cast and lets MongoDB decide. Millisecond conversion floors (toward
 /// negative infinity), matching the behavior of the previous chrono-based parser.
-// TODO: remove this allow once the function is used (next commit)
-#[allow(dead_code)]
 pub(super) fn parse_date_string(s: &str) -> Option<bson::DateTime> {
     // Hour defaults to 0 so a bare date (no time part) becomes midnight.
     let mut parsed = Parsed::new().with_hour_24(0)?;
@@ -1333,42 +1330,13 @@ impl ConstantFoldExprVisitor<'_> {
             //   - "2018-03-03"
             //   - "2018-03-03T12:00:00Z"
             //   - "2018-03-03T12:00:00+0500"
+            // We also accept a space instead of 'T', fractional seconds, `+HH:MM` and `+HH`
+            // offsets, and unpadded month/day. No offset means UTC.
             LiteralValue::String(v) => {
-                use chrono::{DateTime, NaiveDate, NaiveDateTime};
-
-                // Formats that carry their own offset ('Z' or +/-HHMM)
-                // Ex: "2018-03-03T12:00:00.12+0500" and "2018-03-03 12:00:00Z"
-                const OFFSET_FORMATS: [&str; 2] =
-                    ["%Y-%m-%dT%H:%M:%S%.f%#z", "%Y-%m-%d %H:%M:%S%.f%#z"];
-                // Formats with no offset. These are interpreted as UTC.
-                // Ex: "2021-05-11T12:00:00.25" and "2021-05-11 12:00:00"
-                const NAIVE_FORMATS: [&str; 2] = ["%Y-%m-%dT%H:%M:%S%.f", "%Y-%m-%d %H:%M:%S%.f"];
-
-                let chrono_dt: Option<DateTime<Utc>> = OFFSET_FORMATS
-                    .iter()
-                    .find_map(|f| DateTime::parse_from_str(v, f).ok())
-                    .map(|dt| dt.with_timezone(&Utc))
-                    .or_else(|| {
-                        NAIVE_FORMATS
-                            .iter()
-                            .find_map(|f| NaiveDateTime::parse_from_str(v, f).ok())
-                            // A bare YYYY-MM-DD is midnight UTC.
-                            .or_else(|| {
-                                NaiveDate::parse_from_str(v, "%Y-%m-%d")
-                                    .ok()
-                                    .and_then(|d| d.and_hms_opt(0, 0, 0))
-                            })
-                            .map(|ndt| ndt.and_utc())
-                    });
-
                 // We cannot guarantee our format here supports everything that MongoDB supports,
                 // so we instead fall back to the original cast expression when our attempt to
                 // create a Date fails, and allow MongoDB to succeed or fail as it will.
-                chrono_dt.map(|chrono_dt| {
-                    Ok(Expression::Literal(LiteralValue::DateTime(
-                        chrono_dt.into(),
-                    )))
-                })
+                parse_date_string(v).map(|dt| Ok(Expression::Literal(LiteralValue::DateTime(dt))))
             }
 
             // These types are not supported for conversion to datetime.
