@@ -19,6 +19,7 @@ use chrono::Utc;
 use lazy_static::lazy_static;
 use std::collections::BTreeMap;
 use std::str::FromStr;
+use time::{UtcDateTime, macros::format_description, parsing::Parsed};
 
 #[derive(Clone)]
 pub(crate) struct ConstantFoldExprVisitor<'a> {
@@ -39,6 +40,42 @@ lazy_static! {
 
 const MAX_F64_AS_STR: &str = "179769313486231570000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000";
 const MIN_F64_AS_STR: &str = "-179769313486231570000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000";
+
+/// Format for the date strings we fold. Accepted forms:
+///   YYYY-M[M]-D[D]
+///   YYYY-M[M]-D[D](T| )h[h]:m[m]:s[s][.f+][Z|z|+-HH|+-HHMM|+-HH:MM]
+/// No offset means UTC; a bare date means midnight UTC.
+const DATE_STRING_FORMAT: &[time::format_description::BorrowedFormatItem<'static>] = format_description!(
+    version = 2,
+    "[year]-[month padding:none]-[day padding:none]\
+     [optional [[first [T][ ]]\
+       [hour padding:none]:[minute padding:none]:[second padding:none]\
+       [optional [.[subsecond digits:1+]]]\
+       [optional [[first [Z][z][[offset_hour sign:mandatory][optional [[optional [:]][offset_minute]]]]]]]\
+     ]]"
+);
+
+/// Parses a date string. Returns None for anything we don't recognize, so the caller
+/// keeps the Cast and lets MongoDB decide. Millisecond conversion floors (toward
+/// negative infinity), matching the behavior of the previous chrono-based parser.
+// TODO: remove this allow once the function is used (next commit)
+#[allow(dead_code)]
+pub(super) fn parse_date_string(s: &str) -> Option<bson::DateTime> {
+    // Hour defaults to 0 so a bare date (no time part) becomes midnight.
+    let mut parsed = Parsed::new().with_hour_24(0)?;
+    let rest = parsed.parse_items(s.as_bytes(), DATE_STRING_FORMAT).ok()?;
+    if !rest.is_empty() {
+        return None;
+    }
+    // time accepts offsets up to +-25:59; chrono (our previous parser) rejected >= 24h.
+    if parsed.offset_hour().is_some_and(|h| h.unsigned_abs() >= 24) {
+        return None;
+    }
+    // A missing offset (including a literal Z/z, which sets no offset field) means UTC.
+    let dt = UtcDateTime::try_from(parsed).ok()?;
+    let millis = i64::try_from(dt.unix_timestamp_nanos().div_euclid(1_000_000)).ok()?;
+    Some(bson::DateTime::from_millis(millis))
+}
 
 impl ConstantFoldExprVisitor<'_> {
     // Checks if a vector of expressions contains a null or missing expression

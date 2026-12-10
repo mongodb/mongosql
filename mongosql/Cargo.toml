@@ -24,6 +24,7 @@ serde_stacker = { workspace = true }
 enum-iterator = "2.1.0"
 tailcall = "1.0.1"
 thiserror = { workspace = true }
+time = { workspace = true, features = ["parsing", "macros"] }
 variant_count = "1.1.0"
 visitgen = { path = "../visitgen" }
 mongosql-datastructures = { path = "../mongosql-datastructures" }

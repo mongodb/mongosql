@@ -2094,6 +2094,7 @@ dependencies = [
  "serde_yaml",
  "tailcall",
  "thiserror 2.0.21",
+ "time",
  "usererrordisplay-impl",
  "variant_count",
  "visitgen",
