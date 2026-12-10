@@ -137,8 +137,7 @@ pub fn get_namespaces(
     sql: &str,
 ) -> Result<BTreeSet<agg_ast::definitions::Namespace>> {
     let ast = parser::parse_query(sql)?;
-    // Inline WITH queries so their names aren't reported as collections. Unlike the full
-    // rewrite_query, this pass can't fail, so no query gains a new error here.
+    // Inline WITH queries so their names aren't reported as collections.
     let ast = WithQueryRewritePass.apply(ast)?;
     let namespaces = ast::visitors::get_collection_sources(&ast)
         .into_iter()
