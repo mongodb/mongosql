@@ -178,10 +178,7 @@ mod ext_json {
         method = algebrize_expression,
         expression_context = ExpressionContext::default().with_implicit_type_conversion_ctx(true),
         expected = Ok(mir::Expression::Literal(mir::LiteralValue::DateTime(
-            "2019-08-11T17:54:14.692Z"
-                .parse::<chrono::DateTime<chrono::prelude::Utc>>()
-                .unwrap()
-                .into(),
+            bson::DateTime::parse_rfc3339_str("2019-08-11T17:54:14.692Z").unwrap(),
         ))),
         input = ast::Expression::StringConstructor(
             "{\"$date\":\"2019-08-11T17:54:14.692Z\"}".to_string()

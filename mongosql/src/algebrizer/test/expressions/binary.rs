@@ -913,16 +913,11 @@ mod in_operator {
                     mir::Expression::Array(mir::ArrayExpr {
                         array: vec![
                             mir::Expression::Literal(mir::LiteralValue::DateTime(
-                                "2019-08-11T17:54:14.692Z"
-                                    .parse::<chrono::DateTime<chrono::prelude::Utc>>()
-                                    .unwrap()
-                                    .into(),
+                                bson::DateTime::parse_rfc3339_str("2019-08-11T17:54:14.692Z")
+                                    .unwrap(),
                             )),
                             mir::Expression::Literal(mir::LiteralValue::DateTime(
-                                "2020-01-01T00:00:00Z"
-                                    .parse::<chrono::DateTime<chrono::prelude::Utc>>()
-                                    .unwrap()
-                                    .into(),
+                                bson::DateTime::parse_rfc3339_str("2020-01-01T00:00:00Z").unwrap(),
                             )),
                         ],
                     }),

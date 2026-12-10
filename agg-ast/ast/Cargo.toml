@@ -7,7 +7,7 @@ edition.workspace = true
 serde = { workspace = true, features = ["derive"] }
 serde_yaml = { workspace = true }
 serde_json = { workspace = true }
-bson = { workspace = true, features = ["chrono-0_4"] }
+bson = { workspace = true }
 linked-hash-map = { workspace = true, features = ["serde_impl"] }
 
 [features]
