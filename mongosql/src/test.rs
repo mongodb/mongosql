@@ -24,46 +24,28 @@ mod test_get_namespaces {
 
     test_get_namespaces!(
         implicit,
-        expected = Ok(set![agg_ast::definitions::Namespace {
-            database: "mydb".into(),
-            collection: "foo".into()
-        }]),
+        expected = Ok(set![("mydb", "foo").into()]),
         db = "mydb",
         query = "select * from foo",
     );
 
     test_get_namespaces!(
         explicit,
-        expected = Ok(set![agg_ast::definitions::Namespace {
-            database: "bar".into(),
-            collection: "baz".into()
-        }]),
+        expected = Ok(set![("bar", "baz").into()]),
         db = "mydb",
         query = "select * from bar.baz",
     );
 
     test_get_namespaces!(
         duplicates,
-        expected = Ok(set![agg_ast::definitions::Namespace {
-            database: "mydb".into(),
-            collection: "foo".into()
-        }]),
+        expected = Ok(set![("mydb", "foo").into()]),
         db = "mydb",
         query = "select * from foo a join foo b",
     );
 
     test_get_namespaces!(
         semantically_invalid,
-        expected = Ok(set![
-            agg_ast::definitions::Namespace {
-                database: "mydb".into(),
-                collection: "foo".into()
-            },
-            agg_ast::definitions::Namespace {
-                database: "mydb".into(),
-                collection: "bar".into()
-            }
-        ]),
+        expected = Ok(set![("mydb", "foo").into(), ("mydb", "bar").into()]),
         db = "mydb",
         query = "select a from foo join bar",
     );
@@ -77,38 +59,30 @@ mod test_get_namespaces {
 
     test_get_namespaces!(
         with_query,
-        expected = Ok(set![agg_ast::definitions::Namespace {
-            database: "mydb".into(),
-            collection: "foo".into()
-        }]),
+        expected = Ok(set![("mydb", "foo").into()]),
         db = "mydb",
         query = "with t as (select a from foo) (select * from t)",
     );
 
     test_get_namespaces!(
         with_query_unused,
-        expected = Ok(set![agg_ast::definitions::Namespace {
-            database: "mydb".into(),
-            collection: "bar".into()
-        }]),
+        expected = Ok(set![("mydb", "bar").into()]),
         db = "mydb",
         query = "with t as (select a from foo) (select * from bar)",
     );
 
     test_get_namespaces!(
         with_query_same_name_as_qualified_collection,
-        expected = Ok(set![
-            agg_ast::definitions::Namespace {
-                database: "mydb".into(),
-                collection: "bar".into()
-            },
-            agg_ast::definitions::Namespace {
-                database: "otherdb".into(),
-                collection: "foo".into()
-            }
-        ]),
+        expected = Ok(set![("mydb", "bar").into(), ("otherdb", "foo").into()]),
         db = "mydb",
         query = "with foo as (select a from bar) (select * from foo as f1 join otherdb.foo as f2)",
+    );
+
+    test_get_namespaces!(
+        with_query_with_duplicate_namespace,
+        expected = Ok(set![("mydb", "bar").into()]),
+        db = "mydb",
+        query = "with foo as (select a from bar) (select * from foo join bar)",
     );
 }
 

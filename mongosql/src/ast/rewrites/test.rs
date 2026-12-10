@@ -1146,6 +1146,13 @@ mod with_query {
         expected = Ok("SELECT * FROM (SELECT a FROM foo) AS foo"),
         input = "WITH foo AS (SELECT a FROM foo) (SELECT * FROM foo)",
     );
+
+    test_rewrite!(
+        do_not_rewrite_alias,
+        pass = WithQueryRewritePass,
+        expected = Ok("SELECT a FROM baz AS foo"),
+        input = "WITH foo AS (SELECT a FROM bar) (SELECT a FROM baz AS foo)",
+    );
 }
 
 mod not {
