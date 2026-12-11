@@ -322,10 +322,7 @@ test_algebrize!(
         mir::ScalarFunctionApplication {
             function: mir::ScalarFunction::Year,
             args: vec![mir::Expression::Literal(mir::LiteralValue::DateTime(
-                "2019-08-11T17:54:14.692Z"
-                    .parse::<chrono::DateTime<chrono::prelude::Utc>>()
-                    .unwrap()
-                    .into(),
+                bson::DateTime::parse_rfc3339_str("2019-08-11T17:54:14.692Z").unwrap(),
             ))],
             is_nullable: false,
         }

@@ -1,4 +1,3 @@
-use chrono::Utc;
 use lazy_static::lazy_static;
 use std::str::FromStr;
 
@@ -52,30 +51,18 @@ macro_rules! test_constant_fold_no_op {
 lazy_static! {
     static ref OID: bson::oid::ObjectId =
         bson::oid::ObjectId::parse_str("507f1f77bcf86cd799439011").unwrap();
-    static ref DATE_WITH_MS: bson::DateTime = {
-        let chrono_dt: chrono::DateTime<Utc> = "2014-01-01T08:15:39.736Z".parse().unwrap();
-        chrono_dt.into()
-    };
-    static ref DATE_WITHOUT_MS: bson::DateTime = {
-        let chrono_dt: chrono::DateTime<Utc> = "2014-01-01T08:15:39Z".parse().unwrap();
-        chrono_dt.into()
-    };
-    static ref DATE_WITH_TZ_OFFSET: bson::DateTime = {
-        let chrono_dt: chrono::DateTime<Utc> = "2018-03-03T12:00:00+0500".parse().unwrap();
-        chrono_dt.into()
-    };
-    static ref DATE_WITH_NEGATIVE_TZ_OFFSET: bson::DateTime = {
-        let chrono_dt: chrono::DateTime<Utc> = "2018-03-03T12:00:00-0500".parse().unwrap();
-        chrono_dt.into()
-    };
-    static ref DATE_WITH_MS_AND_TZ_OFFSET: bson::DateTime = {
-        let chrono_dt: chrono::DateTime<Utc> = "2018-03-03T12:00:00.250+0500".parse().unwrap();
-        chrono_dt.into()
-    };
-    static ref DATE_WITHOUT_TIME: bson::DateTime = {
-        let chrono_dt: chrono::DateTime<Utc> = "2014-01-01T00:00:00Z".parse().unwrap();
-        chrono_dt.into()
-    };
+    static ref DATE_WITH_MS: bson::DateTime =
+        bson::DateTime::parse_rfc3339_str("2014-01-01T08:15:39.736Z").unwrap();
+    static ref DATE_WITHOUT_MS: bson::DateTime =
+        bson::DateTime::parse_rfc3339_str("2014-01-01T08:15:39Z").unwrap();
+    static ref DATE_WITH_TZ_OFFSET: bson::DateTime =
+        bson::DateTime::parse_rfc3339_str("2018-03-03T12:00:00+05:00").unwrap();
+    static ref DATE_WITH_NEGATIVE_TZ_OFFSET: bson::DateTime =
+        bson::DateTime::parse_rfc3339_str("2018-03-03T12:00:00-05:00").unwrap();
+    static ref DATE_WITH_MS_AND_TZ_OFFSET: bson::DateTime =
+        bson::DateTime::parse_rfc3339_str("2018-03-03T12:00:00.250+05:00").unwrap();
+    static ref DATE_WITHOUT_TIME: bson::DateTime =
+        bson::DateTime::parse_rfc3339_str("2014-01-01T00:00:00Z").unwrap();
     static ref INT_DEC: bson::Decimal128 = bson::Decimal128::from_str("3").unwrap();
     static ref DOUBLE_DEC: bson::Decimal128 =
         bson::Decimal128::from_str(&format!("{}", std::f64::consts::PI)).unwrap();
@@ -4376,7 +4363,7 @@ mod cast {
             }),
         );
 
-        // chrono accepts unpadded months and days (e.g. `2014-1-1`)
+        // We accept unpadded months and days (e.g. `2014-1-1`).
         test_constant_fold!(
             from_string_with_single_digit_month_and_day,
             expected = Stage::Array(ArraySource {
@@ -4411,8 +4398,7 @@ mod cast {
             }),
         );
 
-        // chrono's permissive `%#z` also accepts `+HH:MM` and `+HH` offsets. The previous
-        // implementation only recognized a trailing `+/-HHMM`, so these were left as Casts.
+        // We accept `+HH:MM` and `+HH` offsets in addition to `+HHMM`.
         test_constant_fold!(
             from_string_with_colon_and_hour_only_timezone_offset,
             expected = Stage::Array(ArraySource {
@@ -4443,6 +4429,51 @@ mod cast {
                 .collect(),
                 cache: SchemaCache::new(),
             }),
+        );
+
+        // Millisecond conversion floors toward negative infinity for pre-epoch values.
+        test_constant_fold!(
+            from_string_pre_epoch_sub_millisecond_floors,
+            expected = Stage::Array(ArraySource {
+                alias: "".into(),
+                array: vec![Expression::Literal(LiteralValue::DateTime(
+                    bson::DateTime::from_millis(-1)
+                ))],
+                cache: SchemaCache::new(),
+            }),
+            expected_changed = true,
+            input = Stage::Array(ArraySource {
+                alias: "".into(),
+                array: vec![date_string_cast("1969-12-31T23:59:59.9995Z")],
+                cache: SchemaCache::new(),
+            }),
+        );
+
+        test_constant_fold!(
+            from_string_with_lowercase_z,
+            expected = Stage::Array(ArraySource {
+                alias: "".into(),
+                array: vec![Expression::Literal(LiteralValue::DateTime(
+                    *DATE_WITHOUT_MS
+                ))],
+                cache: SchemaCache::new(),
+            }),
+            expected_changed = true,
+            input = Stage::Array(ArraySource {
+                alias: "".into(),
+                array: vec![date_string_cast("2014-01-01T08:15:39z")],
+                cache: SchemaCache::new(),
+            }),
+        );
+
+        // Offsets of 24 hours or more are not valid, so the Cast is kept for MongoDB to evaluate.
+        test_constant_fold_no_op!(
+            from_string_invalid_offset_retains_cast,
+            Stage::Array(ArraySource {
+                alias: "".into(),
+                array: vec![date_string_cast("2018-03-03T12:00:00+24:00")],
+                cache: SchemaCache::new(),
+            })
         );
 
         // None of these are valid date strings, so none can be folded.
@@ -4717,4 +4748,84 @@ mod higher_order_functions {
             cache: SchemaCache::new(),
         }),
     );
+}
+
+mod parse_date_string_tests {
+    use super::super::lib::parse_date_string;
+
+    #[test]
+    fn parses_valid_strings() {
+        let cases: &[(&str, i64)] = &[
+            // Offset forms.
+            ("2014-01-01T08:15:39Z", 1388564139000),
+            ("2014-01-01T08:15:39z", 1388564139000),
+            ("2014-01-01T08:15:39+0500", 1388546139000),
+            ("2014-01-01T08:15:39-0500", 1388582139000),
+            ("2014-01-01T08:15:39+05:00", 1388546139000),
+            ("2014-01-01T08:15:39-05:00", 1388582139000),
+            ("2014-01-01T08:15:39+05", 1388546139000),
+            ("2014-01-01T08:15:39-05", 1388582139000),
+            ("2014-01-01T08:15:39+0530", 1388544339000),
+            ("2014-01-01T08:15:39-00:00", 1388564139000),
+            // Negative offset with zero hours keeps its sign.
+            ("2014-01-01T08:15:39-00:30", 1388565939000),
+            // Offsets that push the instant past +-9999 years must not panic.
+            ("9999-12-31T23:59:59-05:00", 253402318799000),
+            ("-9999-01-01T00:00:00+05:00", -377705134800000),
+            // Separators and fractions.
+            ("2014-01-01 08:15:39Z", 1388564139000),
+            ("2014-01-01T08:15:39.736Z", 1388564139736),
+            ("2014-01-01T08:15:39.250+05:00", 1388546139250),
+            ("2014-01-01T08:15:39.123456789012Z", 1388564139123),
+            // Naive datetimes and bare dates are UTC.
+            ("2014-01-01T08:15:39", 1388564139000),
+            ("2014-01-01 08:15:39", 1388564139000),
+            ("2014-01-01", 1388534400000),
+            // Unpadded fields.
+            ("2014-1-1", 1388534400000),
+            ("2014-01-1", 1388534400000),
+            ("2014-1-01", 1388534400000),
+            ("2014-1-1 08:15:39", 1388564139000),
+            ("2014-1-1T8:5:9Z", 1388563509000),
+            // Floor semantics around the epoch.
+            ("1969-12-31T23:59:59.9995Z", -1),
+            ("1969-12-31T23:59:59.999Z", -1),
+            ("1970-01-01T00:00:00.0005Z", 0),
+        ];
+        for (input, expected_ms) in cases {
+            assert_eq!(
+                parse_date_string(input),
+                Some(bson::DateTime::from_millis(*expected_ms)),
+                "input: {input:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn rejects_invalid_strings() {
+        let cases = [
+            "",
+            "foo",
+            "2014-01-01T",
+            "2014-01-01T08:15",
+            "2014-01-01T08:15:39+",
+            "2014-01-01T08:15:39+05:",
+            "2014-01-01T08:15:39.Z",
+            "2014-01-01T08:15:39ZZ",
+            "2014-01-01T08:15:39 Z",
+            "2014-13-01",
+            "2014-02-30",
+            "2014-01-01T24:00:00Z",
+            "2014-01-01T08:15:39+24:00",
+            "2014-01-01T08:15:39+2400",
+            "2014-01-01T08:15:39-24",
+            "2014-01-01T08:15:39+0560",
+            "2014-01-01t08:15:39Z",
+            "14-01-01",
+            " 2014-01-01",
+        ];
+        for input in cases {
+            assert_eq!(parse_date_string(input), None, "input: {input:?}");
+        }
+    }
 }

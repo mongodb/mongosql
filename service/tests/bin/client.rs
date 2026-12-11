@@ -12,14 +12,15 @@ static GET_NAMESPACES_OP: &str = "get_namespaces";
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    // Initialize before any tasks run so the local UTC offset can be determined safely.
+    init_logger();
+
     let args: Vec<String> = env::args().collect();
     let operation = args.get(1).map(|s| s.as_str());
     let hostname = env::var("SERVER_HOSTNAME").unwrap_or("localhost".into());
     let port = env::var("SERVER_PORT").unwrap_or("9001".into());
 
     let mut client = TranslatorServiceClient::connect(format!("http://{hostname}:{port}")).await?;
-
-    init_logger();
 
     match operation {
         Some(op) if op == TRANSLATE_SQL_OP => run_translate_sql(&mut client).await?,

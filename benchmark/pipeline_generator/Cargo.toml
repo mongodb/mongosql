@@ -11,7 +11,7 @@ thiserror = { workspace = true }
 serde_yaml = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
-chrono = { workspace = true }
+time = { workspace = true, features = ["formatting", "macros"] }
 regex = { workspace = true }
 
 

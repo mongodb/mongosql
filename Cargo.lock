@@ -254,13 +254,13 @@ checksum = "ac07cdecf99051d9a5238b80f35af32cdeba5b336e55d957b318b50137e18da5"
 name = "benchmark"
 version = "0.1.0"
 dependencies = [
- "chrono",
  "mongosql",
  "regex",
  "serde",
  "serde_json",
  "serde_yaml",
  "thiserror 2.0.21",
+ "time",
 ]
 
 [[package]]
@@ -320,7 +320,6 @@ dependencies = [
  "ahash",
  "base64 0.22.1",
  "bitvec",
- "chrono",
  "getrandom 0.2.17",
  "getrandom 0.3.4",
  "hex",
@@ -2073,7 +2072,6 @@ dependencies = [
  "agg-ast",
  "base64 0.22.1",
  "bson",
- "chrono",
  "criterion",
  "derive-new",
  "edit-distance",
@@ -2094,6 +2092,7 @@ dependencies = [
  "serde_yaml",
  "tailcall",
  "thiserror 2.0.21",
+ "time",
  "usererrordisplay-impl",
  "variant_count",
  "visitgen",
@@ -2231,6 +2230,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "071dfc062690e90b734c0b2273ce72ad0ffa95f0c74596bc250dcfd960262841"
 dependencies = [
  "autocfg",
+]
+
+[[package]]
+name = "num_threads"
+version = "0.1.8"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "cabcc654086861f9e1bc5115258de62ef92c79b20f4615a1b0cc57c4e82027d4"
+dependencies = [
+ "libc",
 ]
 
 [[package]]
@@ -3411,6 +3419,7 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror 2.0.21",
+ "time",
  "tokio",
  "tonic",
  "tonic-prost",
@@ -3849,7 +3858,9 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cdb87b95ec50ddfa440816d227a17b2ccbdda963a316a727fda0fc4334f7d134"
 dependencies = [
  "deranged",
+ "libc",
  "num-conv",
+ "num_threads",
  "powerfmt",
  "serde_core",
  "time-core",
@@ -4162,7 +4173,6 @@ version = "0.3.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cb7f578e5945fb242538965c2d0b04418d38ec25c79d160cd279bf0731c8d319"
 dependencies = [
- "chrono",
  "matchers",
  "nu-ansi-term",
  "once_cell",

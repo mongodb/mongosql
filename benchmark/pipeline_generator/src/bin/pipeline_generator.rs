@@ -1,4 +1,3 @@
-use chrono::{TimeZone, Utc};
 use mongosql::{
     SchemaCheckingMode, build_catalog_from_catalog_schema, json_schema,
     options::{ExcludeNamespacesOption, SqlOptions},
@@ -15,6 +14,7 @@ use std::{
     string::ToString,
 };
 use thiserror::Error;
+use time::macros::format_description;
 
 const CONFIG_FILE: &str = "./benchmark/pipeline_generator/config/config.yml";
 
@@ -60,11 +60,14 @@ fn modify_pipeline_value(value: &mut Value) {
                 && let Some(Value::String(timestamp_str)) = date_obj.get("$numberLong")
                 && let Ok(timestamp) = timestamp_str.parse::<i64>()
             {
-                let date = Utc
-                    .timestamp_millis_opt(timestamp)
-                    .unwrap()
-                    .format("%Y-%m-%dT%H:%M:%S")
-                    .to_string();
+                let date = time::OffsetDateTime::from_unix_timestamp_nanos(
+                    i128::from(timestamp) * 1_000_000,
+                )
+                .unwrap()
+                .format(format_description!(
+                    "[year]-[month]-[day]T[hour]:[minute]:[second]"
+                ))
+                .unwrap();
                 // if the pipeline is running in genny, we need a special date format.
                 // Otherwise, use ISODate and generate a valid aggregation pipeline.
                 *value = if cfg!(feature = "genny") {
