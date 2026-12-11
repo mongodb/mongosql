@@ -31,6 +31,7 @@ use base64::{Engine as _, engine::general_purpose};
 
 use crate::{
     algebrizer::Algebrizer,
+    ast::rewrites::{Pass, WithQueryRewritePass},
     catalog::Catalog,
     mir::schema::CachedSchema,
     options::{ExcludeNamespacesOption, SqlOptions},
@@ -136,6 +137,8 @@ pub fn get_namespaces(
     sql: &str,
 ) -> Result<BTreeSet<agg_ast::definitions::Namespace>> {
     let ast = parser::parse_query(sql)?;
+    // Inline WITH queries so their names aren't reported as collections.
+    let ast = WithQueryRewritePass.apply(ast)?;
     let namespaces = ast::visitors::get_collection_sources(&ast)
         .into_iter()
         .map(|cs| agg_ast::definitions::Namespace {
