@@ -20,8 +20,7 @@ pub mod logger {
     /// Initializes the global logger, with timestamps in local time.
     ///
     /// The local UTC offset is determined once, when the logger starts, and falls back to UTC if
-    /// it cannot be determined. It does not follow DST changes in a long-running process. Call
-    /// this before starting any threads (see main.rs).
+    /// it cannot be determined. It does not follow DST changes in a long-running process.
     pub fn init_logger() {
         let log_level_str = env::var("LOG_LEVEL").unwrap_or_else(|_| "info".into());
         let log_level = log_level_str.parse::<Level>().unwrap_or(Level::INFO);

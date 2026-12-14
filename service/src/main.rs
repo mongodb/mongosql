@@ -61,17 +61,10 @@ fn parse_addr(
     format!("{host}:{port}").parse()
 }
 
-fn main() -> Result<(), Box<dyn Error>> {
-    // The logger computes the local UTC offset, which must happen before any threads are started.
-    init_logger();
-    tokio::runtime::Builder::new_multi_thread()
-        .enable_all()
-        .build()?
-        .block_on(run())
-}
-
+#[tokio::main]
 #[allow(clippy::result_large_err)]
-async fn run() -> Result<(), Box<dyn Error>> {
+async fn main() -> Result<(), Box<dyn Error>> {
+    init_logger();
     info!("Starting the SQL translation server");
 
     let tracer_provider = init_tracer_provider().expect("Failed to initialize tracer provider");
