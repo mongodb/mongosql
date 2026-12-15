@@ -13,7 +13,11 @@ set -o verbose
 zip -r libmongosqltranslate.zip libmongosqltranslate.dylib
 rm libmongosqltranslate.dylib
 
-curl -LO https://macos-notary-1628249594.s3.amazonaws.com/releases/client/v3.3.3/darwin_amd64.zip
+MACNOTARY_VERSION=v3.11.2
+# Notary service URL: Evergreen expansion macos_notary_url if set, otherwise the default.
+MACOS_NOTARY_URL="${macos_notary_url:-https://dev.macos-notary.build.10gen.cc/api}"
+
+curl -LO "https://macos-notary-1628249594.s3.amazonaws.com/releases/client/${MACNOTARY_VERSION}/darwin_amd64.zip"
 unzip darwin_amd64.zip
 chmod 0755 ./darwin_amd64/macnotary
 
@@ -23,7 +27,7 @@ chmod 0755 ./darwin_amd64/macnotary
     --task-comment "Signing libmongosqltranslate.dylib" \
     --file "$PWD/libmongosqltranslate.zip" \
     --mode notarizeAndSign \
-    --url https://dev.macos-notary.build.10gen.cc/api \
+    --url "$MACOS_NOTARY_URL" \
     --bundleId com.mongodb.mongosql \
     --out-path "$PWD/libmongosqltranslate-signed.zip"
 
