@@ -15,10 +15,10 @@ use crate::{
     schema::{Atomic, NULLISH, Satisfaction, Schema},
 };
 use bson::{Decimal128, oid::ObjectId};
-use chrono::Utc;
 use lazy_static::lazy_static;
 use std::collections::BTreeMap;
 use std::str::FromStr;
+use time::{PrimitiveDateTime, UtcOffset, macros::format_description, parsing::Parsed};
 
 #[derive(Clone)]
 pub(crate) struct ConstantFoldExprVisitor<'a> {
@@ -39,6 +39,51 @@ lazy_static! {
 
 const MAX_F64_AS_STR: &str = "179769313486231570000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000";
 const MIN_F64_AS_STR: &str = "-179769313486231570000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000";
+
+/// Format for the date strings we fold. Accepted forms:
+///   YYYY-M[M]-D[D]
+///   YYYY-M[M]-D[D](T| )h[h]:m[m]:s[s][.f+][Z|z|+-HH|+-HHMM|+-HH:MM]
+/// No offset means UTC; a bare date means midnight UTC.
+const DATE_STRING_FORMAT: &[time::format_description::BorrowedFormatItem<'static>] = format_description!(
+    version = 2,
+    "[year]-[month padding:none]-[day padding:none]\
+     [optional [[first [T][ ]]\
+       [hour padding:none]:[minute padding:none]:[second padding:none]\
+       [optional [.[subsecond digits:1+]]]\
+       [optional [[first [Z][z][[offset_hour sign:mandatory][optional [[optional [:]][offset_minute]]]]]]]\
+     ]]"
+);
+
+/// Parses a date string. Returns None for anything we don't recognize, so the caller
+/// keeps the Cast and lets MongoDB decide. Millisecond conversion floors (toward
+/// negative infinity), matching the long-standing behavior of this folding.
+pub(super) fn parse_date_string(s: &str) -> Option<bson::DateTime> {
+    // Hour defaults to 0 so a bare date (no time part) becomes midnight.
+    let mut parsed = Parsed::new().with_hour_24(0)?;
+    let rest = parsed.parse_items(s.as_bytes(), DATE_STRING_FORMAT).ok()?;
+    if !rest.is_empty() {
+        return None;
+    }
+    // time accepts offsets up to +-25:59; we reject offsets of 24h or more.
+    if parsed.offset_hour().is_some_and(|h| h.unsigned_abs() >= 24) {
+        return None;
+    }
+    // A missing offset (including a literal Z/z, which sets no offset field) means UTC.
+    // We deliberately avoid `UtcDateTime::try_from(parsed)`: it converts to UTC internally
+    // and panics when the offset pushes the date past +-9999 years (e.g. 9999-12-31T23:59:59-05:00).
+    let offset = UtcOffset::from_hms(
+        parsed.offset_hour().unwrap_or(0),
+        parsed.offset_minute_signed().unwrap_or(0),
+        0,
+    )
+    .ok()?;
+    let nanos = PrimitiveDateTime::try_from(parsed)
+        .ok()?
+        .assume_offset(offset)
+        .unix_timestamp_nanos();
+    let millis = i64::try_from(nanos.div_euclid(1_000_000)).ok()?;
+    Some(bson::DateTime::from_millis(millis))
+}
 
 impl ConstantFoldExprVisitor<'_> {
     // Checks if a vector of expressions contains a null or missing expression
@@ -1296,42 +1341,13 @@ impl ConstantFoldExprVisitor<'_> {
             //   - "2018-03-03"
             //   - "2018-03-03T12:00:00Z"
             //   - "2018-03-03T12:00:00+0500"
+            // We also accept a space instead of 'T', fractional seconds, `+HH:MM` and `+HH`
+            // offsets, and unpadded month/day. No offset means UTC.
             LiteralValue::String(v) => {
-                use chrono::{DateTime, NaiveDate, NaiveDateTime};
-
-                // Formats that carry their own offset ('Z' or +/-HHMM)
-                // Ex: "2018-03-03T12:00:00.12+0500" and "2018-03-03 12:00:00Z"
-                const OFFSET_FORMATS: [&str; 2] =
-                    ["%Y-%m-%dT%H:%M:%S%.f%#z", "%Y-%m-%d %H:%M:%S%.f%#z"];
-                // Formats with no offset. These are interpreted as UTC.
-                // Ex: "2021-05-11T12:00:00.25" and "2021-05-11 12:00:00"
-                const NAIVE_FORMATS: [&str; 2] = ["%Y-%m-%dT%H:%M:%S%.f", "%Y-%m-%d %H:%M:%S%.f"];
-
-                let chrono_dt: Option<DateTime<Utc>> = OFFSET_FORMATS
-                    .iter()
-                    .find_map(|f| DateTime::parse_from_str(v, f).ok())
-                    .map(|dt| dt.with_timezone(&Utc))
-                    .or_else(|| {
-                        NAIVE_FORMATS
-                            .iter()
-                            .find_map(|f| NaiveDateTime::parse_from_str(v, f).ok())
-                            // A bare YYYY-MM-DD is midnight UTC.
-                            .or_else(|| {
-                                NaiveDate::parse_from_str(v, "%Y-%m-%d")
-                                    .ok()
-                                    .and_then(|d| d.and_hms_opt(0, 0, 0))
-                            })
-                            .map(|ndt| ndt.and_utc())
-                    });
-
                 // We cannot guarantee our format here supports everything that MongoDB supports,
                 // so we instead fall back to the original cast expression when our attempt to
                 // create a Date fails, and allow MongoDB to succeed or fail as it will.
-                chrono_dt.map(|chrono_dt| {
-                    Ok(Expression::Literal(LiteralValue::DateTime(
-                        chrono_dt.into(),
-                    )))
-                })
+                parse_date_string(v).map(|dt| Ok(Expression::Literal(LiteralValue::DateTime(dt))))
             }
 
             // These types are not supported for conversion to datetime.

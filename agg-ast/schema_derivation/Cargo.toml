@@ -5,7 +5,7 @@ edition.workspace = true
 
 [dependencies]
 agg-ast = { path = "../ast" }
-bson = { workspace = true, features = ["chrono-0_4"] }
+bson = { workspace = true }
 mongosql = { path = "../../mongosql" }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
