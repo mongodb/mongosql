@@ -18,7 +18,7 @@ use bson::{Decimal128, oid::ObjectId};
 use lazy_static::lazy_static;
 use std::collections::BTreeMap;
 use std::str::FromStr;
-use time::{PrimitiveDateTime, UtcOffset, macros::format_description, parsing::Parsed};
+use time::{PlainDateTime, UtcOffset, macros::format_description, parsing::Parsed};
 
 #[derive(Clone)]
 pub(crate) struct ConstantFoldExprVisitor<'a> {
@@ -77,11 +77,10 @@ pub(super) fn parse_date_string(s: &str) -> Option<bson::DateTime> {
         0,
     )
     .ok()?;
-    let nanos = PrimitiveDateTime::try_from(parsed)
-        .ok()?
-        .assume_offset(offset)
-        .unix_timestamp_nanos();
-    let millis = i64::try_from(nanos.div_euclid(1_000_000)).ok()?;
+    let dt = PlainDateTime::try_from(parsed).ok()?.assume_offset(offset);
+    // `unix_timestamp` floors toward negative infinity and `millisecond` is the non-negative
+    // sub-second part, so this floors to the millisecond like the previous implementation.
+    let millis = dt.unix_timestamp() * 1000 + i64::from(dt.millisecond());
     Some(bson::DateTime::from_millis(millis))
 }
 

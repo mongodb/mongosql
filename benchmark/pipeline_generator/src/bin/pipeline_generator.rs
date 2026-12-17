@@ -60,14 +60,14 @@ fn modify_pipeline_value(value: &mut Value) {
                 && let Some(Value::String(timestamp_str)) = date_obj.get("$numberLong")
                 && let Ok(timestamp) = timestamp_str.parse::<i64>()
             {
-                let date = time::OffsetDateTime::from_unix_timestamp_nanos(
-                    i128::from(timestamp) * 1_000_000,
-                )
-                .unwrap()
-                .format(format_description!(
-                    "[year]-[month]-[day]T[hour]:[minute]:[second]"
-                ))
-                .unwrap();
+                // `timestamp` is in milliseconds; the formatted date has no fractional part.
+                // div_euclid floors, so pre-epoch values land on the earlier second.
+                let date = time::OffsetDateTime::from_unix_timestamp(timestamp.div_euclid(1000))
+                    .unwrap()
+                    .format(format_description!(
+                        "[year]-[month]-[day]T[hour]:[minute]:[second]"
+                    ))
+                    .unwrap();
                 // if the pipeline is running in genny, we need a special date format.
                 // Otherwise, use ISODate and generate a valid aggregation pipeline.
                 *value = if cfg!(feature = "genny") {
