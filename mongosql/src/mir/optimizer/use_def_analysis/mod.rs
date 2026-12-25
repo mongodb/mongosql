@@ -298,6 +298,12 @@ impl VisitorRef for SingleStageDatasourceUseVisitor {
         });
     }
 
+    fn visit_project(&mut self, node: &Project) {
+        node.expression.iter().for_each(|(_, e)| {
+            self.visit_expression(e);
+        });
+    }
+
     fn visit_reference_expr(&mut self, node: &ReferenceExpr) {
         self.datasource_uses.insert(node.key.clone());
     }

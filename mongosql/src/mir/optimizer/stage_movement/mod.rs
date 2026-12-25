@@ -652,6 +652,18 @@ impl StageMovementVisitor<'_> {
                 };
                 (self.bubble_up(Self::handle_def_user, node, side), true)
             }
+            // A Project kills the datasources of its source, so any datasource the node uses that
+            // the Project does not define comes from the LHS of an enclosing LateralJoin. If the
+            // Project's source has a datasource with the same Key, moving the node above the
+            // Project would make that use refer to the Project's source instead of the LHS.
+            Stage::Project(p)
+                if !p.is_add_fields
+                    && p.datasource_uses()
+                        .iter()
+                        .any(|u| datasource_uses.contains(u) && p.expression.get(u).is_none()) =>
+            {
+                (node, false)
+            }
             source => {
                 let opaque_field_defines = source.opaque_field_defines();
                 let field_uses = if let Some(field_uses) = field_uses {
