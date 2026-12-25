@@ -585,3 +585,74 @@ mod select_list_order {
         expected = vec![vec!["a".to_string()], vec!["b".to_string()]]
     );
 }
+
+mod lateral_join_datasource_capture {
+    use crate::{
+        SqlOptions, build_catalog_from_catalog_schema, json_schema::Schema, translate_sql,
+    };
+    use std::collections::BTreeMap;
+
+    // The join keys are nullable so that the joins are translated to a correlated $lookup.
+    const CATALOG: &str = r#"{ "test": {
+        "users": { "bsonType": "object", "additionalProperties": false, "properties": {
+            "id": { "bsonType": "int" }, "created_at": { "bsonType": "int" },
+            "tags": { "bsonType": "array", "items": { "bsonType": "int" } } } },
+        "orders": { "bsonType": "object", "additionalProperties": false, "properties": {
+            "id": { "bsonType": "int" }, "user_id": { "bsonType": "int" } } }
+    } }"#;
+
+    fn pipeline(sql: &str) -> String {
+        let schema: BTreeMap<String, BTreeMap<String, Schema>> =
+            serde_json::from_str(CATALOG).unwrap();
+        let catalog = build_catalog_from_catalog_schema(schema).unwrap();
+        translate_sql("test", sql, &catalog, SqlOptions::default())
+            .unwrap()
+            .pipeline
+            .to_string()
+    }
+
+    macro_rules! test_lhs_is_let_variable {
+        ($func_name:ident, variable = $variable:expr, sql = $sql:expr) => {
+            #[test]
+            fn $func_name() {
+                let pipeline = pipeline($sql);
+                assert!(
+                    pipeline.contains(&format!("\"$${}\"", $variable)),
+                    "expected $${} in {pipeline}",
+                    $variable
+                );
+            }
+        };
+    }
+
+    test_lhs_is_let_variable!(
+        left_self_join,
+        variable = "vusers_0.created_at",
+        sql = "SELECT users.id, o.id AS oid FROM users AS users LEFT JOIN users AS o ON users.created_at = o.created_at"
+    );
+    test_lhs_is_let_variable!(
+        inner_self_join,
+        variable = "vusers_0.created_at",
+        sql = "SELECT users.id, o.id AS oid FROM users AS users INNER JOIN users AS o ON users.created_at < o.created_at"
+    );
+    test_lhs_is_let_variable!(
+        alias_is_the_other_collection,
+        variable = "vorders_0.id",
+        sql = "SELECT o.id FROM users AS orders LEFT JOIN orders AS o ON orders.id = o.user_id"
+    );
+    test_lhs_is_let_variable!(
+        rhs_is_unwind,
+        variable = "vusers_0.created_at",
+        sql = "SELECT users.id, o.id AS oid FROM users AS users LEFT JOIN UNWIND(users AS o WITH PATH => o.tags) ON users.created_at = o.created_at"
+    );
+    test_lhs_is_let_variable!(
+        rhs_is_join,
+        variable = "vusers_0.id",
+        sql = "SELECT users.id, o.id AS oid FROM orders AS a INNER JOIN users AS o ON a.id < o.id RIGHT JOIN orders AS users ON users.id = o.created_at"
+    );
+    test_lhs_is_let_variable!(
+        alias_is_not_a_collection,
+        variable = "vu1_0.created_at",
+        sql = "SELECT u1.id, u2.id AS oid FROM users AS u1 LEFT JOIN users AS u2 ON u1.created_at = u2.created_at"
+    );
+}

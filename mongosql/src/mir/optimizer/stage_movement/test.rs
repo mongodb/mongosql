@@ -1779,6 +1779,78 @@ test_move_stage_no_op!(
     }))
 );
 
+// The "bar" datasource in the condition is the LHS, not the "bar" collection that "o" aliases.
+test_move_stage_no_op!(
+    filter_does_not_move_above_project_whose_source_shadows_lateral_join_lhs,
+    Stage::MqlIntrinsic(MqlStage::LateralJoin(LateralJoin {
+        join_type: JoinType::Left,
+        source: mir_project_collection(Some("foo"), "bar", None, None),
+        subquery: Box::new(Stage::Filter(Filter {
+            source: mir_project_collection(Some("foo"), "bar", Some("o"), None),
+            condition: Expression::ScalarFunction(ScalarFunctionApplication {
+                function: ScalarFunction::Eq,
+                args: vec![
+                    *mir_field_access("bar", "y", true),
+                    *mir_field_access("o", "y", true),
+                ],
+                is_nullable: true,
+            }),
+            cache: SchemaCache::new(),
+        })),
+        cache: SchemaCache::new(),
+    }))
+);
+
+test_move_stage!(
+    filter_moves_above_project_whose_source_does_not_shadow_lateral_join_lhs,
+    expected = Stage::MqlIntrinsic(MqlStage::LateralJoin(LateralJoin {
+        join_type: JoinType::Left,
+        source: mir_project_collection(Some("foo"), "bar", Some("b"), None),
+        subquery: Box::new(Stage::Project(Project {
+            is_add_fields: false,
+            source: Box::new(Stage::Filter(Filter {
+                source: Box::new(Stage::Collection(Collection {
+                    db: "foo".to_string(),
+                    collection: "bar".to_string(),
+                    cache: SchemaCache::new(),
+                })),
+                condition: Expression::ScalarFunction(ScalarFunctionApplication {
+                    function: ScalarFunction::Eq,
+                    args: vec![
+                        *mir_field_access("b", "y", true),
+                        *mir_field_access("bar", "y", true),
+                    ],
+                    is_nullable: true,
+                }),
+                cache: SchemaCache::new(),
+            })),
+            expression: BindingTuple(map! {
+                Key::named("o", 0u16) => Expression::Reference(("bar", 0u16).into()),
+            }),
+            cache: SchemaCache::new(),
+        })),
+        cache: SchemaCache::new(),
+    })),
+    expected_changed = true,
+    input = Stage::MqlIntrinsic(MqlStage::LateralJoin(LateralJoin {
+        join_type: JoinType::Left,
+        source: mir_project_collection(Some("foo"), "bar", Some("b"), None),
+        subquery: Box::new(Stage::Filter(Filter {
+            source: mir_project_collection(Some("foo"), "bar", Some("o"), None),
+            condition: Expression::ScalarFunction(ScalarFunctionApplication {
+                function: ScalarFunction::Eq,
+                args: vec![
+                    *mir_field_access("b", "y", true),
+                    *mir_field_access("o", "y", true),
+                ],
+                is_nullable: true,
+            }),
+            cache: SchemaCache::new(),
+        })),
+        cache: SchemaCache::new(),
+    })),
+);
+
 test_move_stage!(
     move_filter_above_lateral_inner_join_if_only_left_datasource_is_used,
     expected = Stage::MqlIntrinsic(MqlStage::LateralJoin(LateralJoin {
