@@ -18,6 +18,11 @@
 /// `{field: {$ne: null}}` existence guard, and a `NULL` literal operand is left
 /// in `$expr`. See `rewrite_comparison` for details.
 ///
+/// A condition is only rewritten when every field it uses comes from the source
+/// of the Filter. A field of an outer query, or of the left side of a
+/// LateralJoin, is a `let` variable, which match language cannot reference, so
+/// those conditions are left in `$expr`.
+///
 /// Also note, MatchSplitting should ensure we never have a conjunction at this
 /// point, however we choose to make this optimization work independent of that
 /// one.
@@ -29,11 +34,11 @@ use crate::mir::ArrayExpr;
 use crate::{
     SchemaCheckingMode,
     mir::{
-        Expression, FieldPath, IsExpr, LikeExpr, LiteralValue, MatchFalse, MatchFilter,
-        MatchLanguageComparison, MatchLanguageComparisonOp, MatchLanguageIn, MatchLanguageInOp,
-        MatchLanguageLogical, MatchLanguageLogicalOp, MatchLanguageRegex, MatchLanguageType,
-        MatchQuery, MqlStage, ScalarFunction, ScalarFunctionApplication, Stage, Type,
-        TypeOrMissing,
+        Derived, ExistsExpr, Expression, FieldPath, IsExpr, LikeExpr, LiteralValue, MatchFalse,
+        MatchFilter, MatchLanguageComparison, MatchLanguageComparisonOp, MatchLanguageIn,
+        MatchLanguageInOp, MatchLanguageLogical, MatchLanguageLogicalOp, MatchLanguageRegex,
+        MatchLanguageType, MatchQuery, MqlStage, ScalarFunction, ScalarFunctionApplication, Stage,
+        SubqueryExpr, Type, TypeOrMissing,
         optimizer::Optimizer,
         schema::{SchemaCache, SchemaInferenceState},
         visitor::Visitor,
@@ -48,20 +53,32 @@ impl Optimizer for MatchLanguageRewriter {
         &self,
         st: Stage,
         _sm: SchemaCheckingMode,
-        _schema_state: &SchemaInferenceState,
+        schema_state: &SchemaInferenceState,
     ) -> (Stage, bool) {
-        let mut v = MatchLanguageRewriterVisitor::default();
+        let mut v = MatchLanguageRewriterVisitor {
+            changed: false,
+            scope_level: schema_state.scope_level,
+        };
         let new_stage = v.visit_stage(st);
         (new_stage, v.changed)
     }
 }
 
-#[derive(Default)]
 struct MatchLanguageRewriterVisitor {
     changed: bool,
+    scope_level: u16,
 }
 
 impl MatchLanguageRewriterVisitor {
+    /// Returns `true` if every field used by `condition` belongs to a datasource
+    /// that `source` provides, and `false` if any of them is correlated.
+    fn uses_only_source_fields(&self, condition: &MatchQuery, source: &Stage) -> bool {
+        let datasources = source.datasource_defines(self.scope_level);
+        condition
+            .field_uses()
+            .is_some_and(|uses| uses.iter().all(|f| datasources.contains(&f.key)))
+    }
+
     /// Returns `true` if every component of `field_path` can be addressed by
     /// native match language (find syntax), and `false` otherwise.
     ///
@@ -450,16 +467,39 @@ impl Visitor for MatchLanguageRewriterVisitor {
                 // If a Filter's condition can be rewritten to match language,
                 // replace the Filter with an MqlIntrinsic MatchFilter with the
                 // rewritten condition.
-                Self::rewrite_condition(f.condition.clone()).map_or(node, |condition| {
-                    self.changed = true;
-                    Stage::MqlIntrinsic(MqlStage::MatchFilter(Box::new(MatchFilter {
-                        source: f.source,
-                        condition,
-                        cache: SchemaCache::new(),
-                    })))
-                })
+                Self::rewrite_condition(f.condition.clone())
+                    .filter(|condition| self.uses_only_source_fields(condition, &f.source))
+                    .map_or(node, |condition| {
+                        self.changed = true;
+                        Stage::MqlIntrinsic(MqlStage::MatchFilter(Box::new(MatchFilter {
+                            source: f.source,
+                            condition,
+                            cache: SchemaCache::new(),
+                        })))
+                    })
             }
             _ => node,
         }
+    }
+
+    fn visit_derived(&mut self, node: Derived) -> Derived {
+        self.scope_level += 1;
+        let node = node.walk(self);
+        self.scope_level -= 1;
+        node
+    }
+
+    fn visit_exists_expr(&mut self, node: ExistsExpr) -> ExistsExpr {
+        self.scope_level += 1;
+        let node = node.walk(self);
+        self.scope_level -= 1;
+        node
+    }
+
+    fn visit_subquery_expr(&mut self, node: SubqueryExpr) -> SubqueryExpr {
+        self.scope_level += 1;
+        let node = node.walk(self);
+        self.scope_level -= 1;
+        node
     }
 }

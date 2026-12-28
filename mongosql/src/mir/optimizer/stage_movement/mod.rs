@@ -660,12 +660,25 @@ impl StageMovementVisitor<'_> {
                     // if there is a computed FieldAccess, we just don't do anything to be safe.
                     return (node, false);
                 };
+                // Substituting a Group key that is a correlated field, such as
+                // `GROUP BY outer.a AS x HAVING x = 1`, would leave a MatchFilter using a `let`
+                // variable, which match language cannot reference.
+                let becomes_correlated = match source {
+                    Stage::Group(g) if node.is_match_filter() => {
+                        let datasources = g.source.datasource_defines(g.scope);
+                        node.clone().substitute(source.defines()).is_ok_and(|n| {
+                            n.datasource_uses().iter().any(|u| !datasources.contains(u))
+                        })
+                    }
+                    _ => false,
+                };
                 // We can check that the intersection is non-empty without collecting by checking
                 // if next() exists.
-                if field_uses
-                    .intersection(&opaque_field_defines)
-                    .next()
-                    .is_some()
+                if becomes_correlated
+                    || field_uses
+                        .intersection(&opaque_field_defines)
+                        .next()
+                        .is_some()
                 {
                     (node, false)
                 } else {

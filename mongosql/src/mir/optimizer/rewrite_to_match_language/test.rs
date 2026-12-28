@@ -507,12 +507,12 @@ test_rewrite_to_match_language!(
     rewrite_boolean_field_access_to_equal_comparison,
     expected = match_filter_stage(MatchQuery::Comparison(MatchLanguageComparison {
         function: MatchLanguageComparisonOp::Eq,
-        input: Some(mir_field_path("is_active", vec!["bool"])),
+        input: Some(mir_field_path("foo", vec!["is_active"])),
         arg: LiteralValue::Boolean(true),
         cache: SchemaCache::new(),
     })),
     expected_changed = true,
-    input = filter_stage(*mir_field_access("is_active", "bool", true))
+    input = filter_stage(*mir_field_access("foo", "is_active", true))
 );
 
 // NOT over a rewritable leaf (a bare boolean field access). This also pins the
@@ -1021,3 +1021,96 @@ test_rewrite_to_match_language_no_op!(
         is_nullable: false,
     }))
 );
+
+mod correlated_fields {
+    use crate::{
+        SqlOptions, build_catalog_from_catalog_schema, json_schema::Schema, translate_sql,
+    };
+    use std::collections::BTreeMap;
+
+    const CATALOG: &str = r#"{ "shop": {
+        "users": { "bsonType": "object", "additionalProperties": false, "required": ["_id"],
+            "properties": { "_id": { "bsonType": "int" }, "name": { "bsonType": "string" },
+                "status": { "bsonType": "string" }, "active": { "bsonType": "bool" } } },
+        "orders": { "bsonType": "object", "additionalProperties": false, "required": ["_id"],
+            "properties": { "_id": { "bsonType": "int" }, "user_id": { "bsonType": "int" },
+                "total": { "bsonType": "int" },
+                "tags": { "bsonType": "array", "items": { "bsonType": "int" } } } }
+    } }"#;
+
+    fn translate(sql: &str) -> Result<String, String> {
+        let schema: BTreeMap<String, BTreeMap<String, Schema>> =
+            serde_json::from_str(CATALOG).unwrap();
+        let catalog = build_catalog_from_catalog_schema(schema).unwrap();
+        translate_sql("shop", sql, &catalog, SqlOptions::default())
+            .map(|t| t.pipeline.to_string())
+            .map_err(|e| e.to_string())
+    }
+
+    macro_rules! test_pipeline_contains {
+        ($func_name:ident, expected = $expected:expr, sql = $sql:expr) => {
+            #[test]
+            fn $func_name() {
+                let pipeline = translate($sql).unwrap();
+                assert!(
+                    pipeline.contains($expected),
+                    "expected {} in {pipeline}",
+                    $expected
+                );
+            }
+        };
+    }
+
+    test_pipeline_contains!(
+        left_join_on_left_field,
+        expected = r#""$$vu_0.status""#,
+        sql = "SELECT u._id, o.total FROM users u LEFT JOIN orders o ON u._id = o.user_id AND u.status = 'active'"
+    );
+    test_pipeline_contains!(
+        left_join_on_left_or_right_field,
+        expected = r#""$$vu_0.status""#,
+        sql = "SELECT u._id, o.total FROM users u LEFT JOIN orders o ON u._id = o.user_id AND (u.status LIKE 'a%' OR o.total > 5)"
+    );
+    test_pipeline_contains!(
+        right_join_on_right_field,
+        expected = r#""$$vu_0.status""#,
+        sql = "SELECT u._id, o.total FROM orders o RIGHT JOIN users u ON u._id = o.user_id AND u.status IN ('active', 'new')"
+    );
+    test_pipeline_contains!(
+        exists_with_outer_field,
+        expected = r#""$$vu_0.status""#,
+        sql = "SELECT u._id FROM users u WHERE EXISTS (SELECT * FROM orders o WHERE o.user_id = u._id AND u.status IS NOT NULL)"
+    );
+    test_pipeline_contains!(
+        scalar_subquery_with_outer_field,
+        expected = r#""$$vu_0.status""#,
+        sql = "SELECT u._id, (SELECT SUM(o.total) FROM orders o WHERE o.user_id = u._id AND u.status <> 'x') AS s FROM users u"
+    );
+    test_pipeline_contains!(
+        in_subquery_with_outer_boolean_field,
+        expected = r#""$$vu_0.active""#,
+        sql = "SELECT u._id FROM users u WHERE u._id IN (SELECT o.user_id FROM orders o WHERE u.active)"
+    );
+    test_pipeline_contains!(
+        having_on_alias_of_outer_field,
+        expected = r#""$$vu_0.status""#,
+        sql = "SELECT u._id FROM users u WHERE EXISTS (SELECT s FROM orders o GROUP BY u.status AS s HAVING s = 'active')"
+    );
+
+    // Fields of the Filter's own source are still rewritten in every scope.
+    test_pipeline_contains!(
+        left_join_on_right_field_uses_match_language,
+        expected = r#""total": { "$gt": 5 }"#,
+        sql = "SELECT u._id, o.total FROM users u LEFT JOIN orders o ON u._id = o.user_id AND o.total > 5"
+    );
+    test_pipeline_contains!(
+        derived_table_in_exists_uses_match_language,
+        expected = r#""total": { "$gt": 5 }"#,
+        sql = "SELECT u._id FROM users u WHERE EXISTS (SELECT * FROM (SELECT o.user_id AS k, o.total AS t FROM orders o) d WHERE d.k = u._id AND d.t > 5)"
+    );
+    test_pipeline_contains!(
+        having_on_group_alias_uses_match_language,
+        expected = r#""status": { "$eq": "active" }"#,
+        sql = "SELECT s, COUNT(*) AS n FROM users u GROUP BY u.status AS s HAVING s = 'active'"
+    );
+}

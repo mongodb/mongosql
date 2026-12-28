@@ -37,8 +37,9 @@ use mongosql_datastructures::binding_tuple::BindingTuple;
 use crate::{
     mir::{
         ExistsExpr, Expression, FieldAccess, FieldPath, Filter, Group, MatchQuery, MqlStage,
-        Project, ReferenceExpr, Sort, Stage, SubqueryComparison, SubqueryExpr, Unwind,
-        binding_tuple::Key, optimizer::util::insert_field_path_and_all_ancestors, visitor::Visitor,
+        OptionallyAliasedExpr, Project, ReferenceExpr, Sort, Stage, SubqueryComparison,
+        SubqueryExpr, Unwind, binding_tuple::Key,
+        optimizer::util::insert_field_path_and_all_ancestors, visitor::Visitor,
         visitor_ref::VisitorRef,
     },
     util::unique_linked_hash_map::UniqueLinkedHashMap,
@@ -114,6 +115,55 @@ impl Stage {
             Stage::Group(n) => n.opaque_field_defines(),
             Stage::Unwind(n) => n.opaque_field_defines(),
             _ => HashSet::new(),
+        }
+    }
+
+    /// Returns the datasources that this Stage provides to the Stage that reads from it.
+    /// `scope_level` is the scope of this Stage. Datasources that this Stage can only see
+    /// through correlation, those of an outer query or of the source of a LateralJoin, are
+    /// not included.
+    pub fn datasource_defines(&self, scope_level: u16) -> HashSet<Key> {
+        let both = |left: &Stage, right: &Stage| {
+            let mut ret = left.datasource_defines(scope_level);
+            ret.extend(right.datasource_defines(scope_level));
+            ret
+        };
+        match self {
+            Stage::Collection(n) => HashSet::from([(n.collection.clone(), scope_level).into()]),
+            Stage::Array(n) => HashSet::from([(n.alias.clone(), scope_level).into()]),
+            Stage::Project(n) => {
+                let mut ret: HashSet<Key> = n.expression.iter().map(|(k, _)| k.clone()).collect();
+                if n.is_add_fields {
+                    ret.extend(n.source.datasource_defines(scope_level));
+                }
+                ret
+            }
+            Stage::Group(n) => {
+                let mut ret: HashSet<Key> = n.defines().into_keys().collect();
+                ret.extend(n.opaque_field_defines().into_iter().map(|f| f.key));
+                // A group key without an alias keeps its datasource.
+                ret.extend(n.keys.iter().filter_map(|k| match k {
+                    OptionallyAliasedExpr::Unaliased(Expression::FieldAccess(fa)) => {
+                        FieldPath::try_from(fa.clone()).ok().map(|f| f.key)
+                    }
+                    _ => None,
+                }));
+                ret
+            }
+            Stage::Derived(n) => n.source.datasource_defines(scope_level + 1),
+            Stage::Filter(n) => n.source.datasource_defines(scope_level),
+            Stage::Limit(n) => n.source.datasource_defines(scope_level),
+            Stage::Offset(n) => n.source.datasource_defines(scope_level),
+            Stage::Sort(n) => n.source.datasource_defines(scope_level),
+            Stage::Unwind(n) => n.source.datasource_defines(scope_level),
+            Stage::MqlIntrinsic(MqlStage::MatchFilter(n)) => {
+                n.source.datasource_defines(scope_level)
+            }
+            Stage::Join(n) => both(&n.left, &n.right),
+            Stage::Set(n) => both(&n.left, &n.right),
+            Stage::MqlIntrinsic(MqlStage::EquiJoin(n)) => both(&n.source, &n.from),
+            Stage::MqlIntrinsic(MqlStage::LateralJoin(n)) => both(&n.source, &n.subquery),
+            Stage::Sentinel => unreachable!(),
         }
     }
 }
