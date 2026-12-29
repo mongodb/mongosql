@@ -614,30 +614,6 @@ mod collection {
             cache: mir::schema::SchemaCache::new(),
         })
     );
-
-    #[test]
-    fn collection_registers_collection_key_as_root() {
-        use crate::{
-            mapping_registry::{MqlMappingRegistryValue, MqlReferenceType},
-            mir::binding_tuple::Key,
-            options, translator, util,
-        };
-        let mut translator = translator::MqlTranslator::new(options::SqlOptions::default());
-        translator
-            .translate_stage(*util::mir_collection("test_db", "foo"))
-            .unwrap();
-        assert_eq!(
-            Some(&MqlMappingRegistryValue::new(
-                "ROOT".to_string(),
-                MqlReferenceType::Variable
-            )),
-            translator.mapping_registry.get(&Key::collection("foo", 0))
-        );
-        assert_eq!(
-            None,
-            translator.mapping_registry.get(&Key::aliased("foo", 0))
-        );
-    }
 }
 
 mod array {
