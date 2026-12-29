@@ -155,11 +155,19 @@ impl MqlTranslator {
 
         // Fixup mapping_registry to contain only the output of the final Project Stage for this
         // GROUP BY.
-        self.mapping_registry = MqlMappingRegistry::new();
+        let source_registry = std::mem::take(&mut self.mapping_registry);
 
         for key in specifications.keys() {
+            // Unaliased keys keep their original datasource, which is a Collection when the Group
+            // sits directly on one.
+            let collection_key = Key::collection(key, self.scope_level);
+            let datasource_key = if source_registry.get(&collection_key).is_some() {
+                collection_key
+            } else {
+                Key::aliased(key, self.scope_level)
+            };
             self.mapping_registry.insert(
-                Key::aliased(key, self.scope_level),
+                datasource_key,
                 MqlMappingRegistryValue::new(key.clone(), MqlReferenceType::FieldRef),
             );
         }
@@ -236,7 +244,7 @@ impl MqlTranslator {
 
     fn translate_collection(&mut self, mir_collection: mir::Collection) -> Result<air::Stage> {
         self.mapping_registry.insert(
-            Key::aliased(&mir_collection.collection, self.scope_level),
+            Key::collection(&mir_collection.collection, self.scope_level),
             MqlMappingRegistryValue::new(ROOT_NAME.to_string(), MqlReferenceType::Variable),
         );
 
@@ -528,7 +536,7 @@ impl MqlTranslator {
                         // original Key's name since that is what we actually want to
                         // project the group values under, not the internal Variable name.
                         MqlReferenceType::Variable => match &og_key.datasource {
-                            DatasourceName::Aliased(n) => n.clone(),
+                            DatasourceName::Aliased(n) | DatasourceName::Collection(n) => n.clone(),
                             // Cannot have Bottom mapped to a Variable in this context.
                             DatasourceName::Bottom => return Err(Error::InvalidGroupKey),
                         },

@@ -13,6 +13,7 @@ use crate::{
     set, test_schema, unchecked_unique_linked_hash_map,
 };
 use agg_ast::definitions::Namespace;
+use mongosql_datastructures::binding_tuple::Key;
 
 mod exists {
     use super::*;
@@ -275,7 +276,7 @@ mod subquery_expr {
         expected_error_code = 1008,
         expected = Err(mir_error::InvalidSubqueryCardinality),
         input = Expression::Subquery(SubqueryExpr {
-            output_expr: Box::new(Expression::Reference(("foo", 1u16).into())),
+            output_expr: Box::new(Expression::Reference(Key::collection("foo", 1u16).into())),
             subquery: Box::new(Stage::Collection(Collection {
                 db: "test".into(),
                 collection: "foo".into(),

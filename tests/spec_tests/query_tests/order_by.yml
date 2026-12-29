@@ -171,6 +171,22 @@ tests:
             }
       }
 
+  - description: ORDER BY after SELECT * when the collection alias differs from the collection name
+    current_db: spec_query_order_by
+    query: "SELECT * FROM baz AS b ORDER BY b.b"
+    ordered: true
+    result:
+      - { "b": { "_id": 1, "a": 2, "b": 1, "coll": "foo" } }
+      - { "b": { "_id": 0, "a": 1, "b": 2, "coll": "foo" } }
+
+  - description: ORDER BY after GROUP BY when the collection alias differs from the collection name
+    current_db: spec_query_order_by
+    query: "SELECT b.b AS x FROM baz AS b GROUP BY b.b ORDER BY x"
+    ordered: true
+    result:
+      - { "": { "x": 1 } }
+      - { "": { "x": 2 } }
+
   - description: allow ordering by column not in Select
     current_db: spec_query_order_by
     query: "SELECT _id, a from baz order by b, a, _id"

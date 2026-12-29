@@ -29,7 +29,10 @@ use crate::{
     mir::{
         Derived, EquiJoin, Expression, Filter, Group, Join, JoinType, LateralJoin, Limit,
         MatchFilter, MqlStage, Offset, Project, ScalarFunction, ScalarFunctionApplication, Set,
-        Sort, Stage, Unwind, binding_tuple::Key, schema::SchemaInferenceState, visitor::Visitor,
+        Sort, Stage, Unwind,
+        binding_tuple::Key,
+        schema::{CachedSchema, SchemaInferenceState},
+        visitor::Visitor,
         visitor_ref::VisitorRef,
     },
     schema::ResultSet,
@@ -326,6 +329,9 @@ impl StageMovementVisitor<'_> {
         stage: Stage,
         side: BubbleUpSide,
     ) -> Stage {
+        // The cached schema names the datasources of the current source, which are not the ones this
+        // stage emits once it moves above a Project.
+        stage.clear_cached_schema();
         let (mut sources, stage) = stage.take_sources();
         // We do not bubble up Join, Set, Collection, or Array, so sources.len() must be 1, or it's
         // unimplemented (for now).

@@ -60,7 +60,7 @@ fn select_and_order_by_column_not_in_select() {
         })
         .into(),
         expression: map! {
-            ("foo", 0u16).into() => Expression::Reference(("foo", 0u16).into()),
+            ("foo", 0u16).into() => Expression::Reference(Key::collection("foo", 0u16).into()),
         },
         is_add_fields: false,
         cache: SchemaCache::new(),
@@ -77,7 +77,7 @@ fn select_and_order_by_column_not_in_select() {
                     })
                     .into(),
                     expression: map! {
-                        ("foo", 0u16).into() => Expression::Reference(("foo", 0u16).into()),
+                        ("foo", 0u16).into() => Expression::Reference(Key::collection("foo", 0u16).into()),
                     },
                     is_add_fields: false,
                     cache: SchemaCache::new(),

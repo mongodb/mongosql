@@ -28,6 +28,13 @@ impl Key {
             scope,
         }
     }
+
+    pub fn collection(name: &str, scope: u16) -> Self {
+        Self {
+            datasource: DatasourceName::Collection(name.to_string()),
+            scope,
+        }
+    }
 }
 
 impl<D, S> From<(D, S)> for Key
@@ -54,6 +61,11 @@ pub enum DatasourceName {
     /// A user-visible datasource alias, explicit (`FROM users AS u`) or
     /// defaulted to the collection name (`FROM users`).
     Aliased(String),
+    /// The raw documents of a collection, before the algebrizer wraps them in
+    /// an aliasing Project. A Collection key never escapes that Project; it
+    /// exists so the raw collection can be referenced without colliding with a
+    /// user alias of the same name.
+    Collection(String),
 }
 
 impl<S> From<S> for DatasourceName

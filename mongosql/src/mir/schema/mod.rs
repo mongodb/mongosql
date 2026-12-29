@@ -112,6 +112,11 @@ pub trait CachedSchema {
         }
     }
 
+    /// Clear the cached result so that the next call to `schema()` recomputes it.
+    fn clear_cached_schema(&self) {
+        self.get_cache().0.replace(None);
+    }
+
     /// Run schema checking algorithm for a node.
     fn check_schema(&self, state: &SchemaInferenceState) -> Result<Self::ReturnType, Error>;
 
@@ -535,7 +540,7 @@ impl CachedSchema for Stage {
                     };
                 Ok(ResultSet {
                     schema_env: map! {
-                        (c.collection.clone(), state.scope_level).into() => schema,
+                        Key::collection(&c.collection, state.scope_level) => schema,
                     },
                     min_size: 0,
                     max_size: None,

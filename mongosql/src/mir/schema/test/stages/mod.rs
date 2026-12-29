@@ -14,12 +14,13 @@ mod limit {
         test_schema, unchecked_unique_linked_hash_map,
     };
     use agg_ast::definitions::Namespace;
+    use mongosql_datastructures::binding_tuple::Key;
 
     test_schema!(
         limit_collection_datasource,
         expected = Ok(ResultSet {
             schema_env: map! {
-                ("foo", 0u16).into() => ANY_DOCUMENT.clone(),
+                Key::collection("foo", 0u16) => ANY_DOCUMENT.clone(),
             },
             min_size: 0,
             max_size: Some(20),
@@ -144,11 +145,11 @@ mod project {
             })),
             expression: map! {
                 ("bar1", 0u16).into() =>
-                    Expression::Reference(("foo", 0u16).into()),
+                    Expression::Reference(Key::collection("foo", 0u16).into()),
                 ("bar2", 0u16).into() =>
-                    Expression::Reference(("foo", 0u16).into()),
+                    Expression::Reference(Key::collection("foo", 0u16).into()),
                 ("bar3", 0u16).into() =>
-                    Expression::Reference(("foo", 0u16).into()),
+                    Expression::Reference(Key::collection("foo", 0u16).into()),
             },
             cache: SchemaCache::new(),
         }),
@@ -164,7 +165,7 @@ mod project {
                 ("bar1", 0u16).into() => ANY_DOCUMENT.clone(),
                 ("bar2", 0u16).into() => ANY_DOCUMENT.clone(),
                 ("bar3", 0u16).into() => ANY_DOCUMENT.clone(),
-                ("foo", 0u16).into() => ANY_DOCUMENT.clone(),
+                Key::collection("foo", 0u16) => ANY_DOCUMENT.clone(),
             },
             min_size: 0,
             max_size: None,
@@ -178,11 +179,11 @@ mod project {
             })),
             expression: map! {
                 ("bar1", 0u16).into() =>
-                    Expression::Reference(("foo", 0u16).into()),
+                    Expression::Reference(Key::collection("foo", 0u16).into()),
                 ("bar2", 0u16).into() =>
-                    Expression::Reference(("foo", 0u16).into()),
+                    Expression::Reference(Key::collection("foo", 0u16).into()),
                 ("bar3", 0u16).into() =>
-                    Expression::Reference(("foo", 0u16).into()),
+                    Expression::Reference(Key::collection("foo", 0u16).into()),
             },
             cache: SchemaCache::new(),
         }),
@@ -204,7 +205,7 @@ mod project {
                     additional_properties: false,
                     ..Default::default()
                 }),
-                ("foo", 0u16).into() => ANY_DOCUMENT.clone(),
+                Key::collection("foo", 0u16) => ANY_DOCUMENT.clone(),
             },
             min_size: 0,
             max_size: None,
@@ -243,12 +244,13 @@ mod offset {
         test_schema, unchecked_unique_linked_hash_map,
     };
     use agg_ast::definitions::Namespace;
+    use mongosql_datastructures::binding_tuple::Key;
 
     test_schema!(
         offset_collection_datasource,
         expected = Ok(ResultSet {
             schema_env: map! {
-                ("foo", 0u16).into() => ANY_DOCUMENT.clone(),
+                Key::collection("foo", 0u16) => ANY_DOCUMENT.clone(),
             },
             min_size: 0,
             max_size: None,

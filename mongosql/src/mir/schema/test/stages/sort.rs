@@ -8,12 +8,13 @@ use crate::{
     set, test_schema,
 };
 use agg_ast::definitions::Namespace;
+use mongosql_datastructures::binding_tuple::Key;
 
 test_schema!(
     comparable_schemas,
     expected = Ok(ResultSet {
         schema_env: map! {
-            ("bar", 0u16).into() => ANY_DOCUMENT.clone(),
+            Key::collection("bar", 0u16) => ANY_DOCUMENT.clone(),
         },
         min_size: 0,
         max_size: None,

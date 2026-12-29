@@ -164,7 +164,7 @@ fn mir_source_collection_with_project(
                     cache: SchemaCache::new(),
                 })),
                 expression: map! {
-                    (collection_name, scope).into() => Expression::Reference((collection_name, scope).into())
+                    (collection_name, scope).into() => Expression::Reference(Key::collection(collection_name, scope).into())
                 },
                 is_add_fields: false,
                 cache: SchemaCache::new(),
@@ -184,7 +184,7 @@ fn mir_source_collection_with_project(
                 cache: SchemaCache::new(),
             })),
             expression: map! {
-                (collection_name, scope).into() => Expression::Reference((collection_name, scope).into())
+                (collection_name, scope).into() => Expression::Reference(Key::collection(collection_name, scope).into())
             },
             cache: SchemaCache::new(),
         })

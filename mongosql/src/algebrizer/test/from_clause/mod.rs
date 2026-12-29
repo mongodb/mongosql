@@ -55,7 +55,7 @@ test_algebrize!(
         })),
         expression: map! {
             ("bar", 0u16).into() =>
-                mir::Expression::Reference(("foo", 0u16).into())
+                mir::Expression::Reference(Key::collection("foo", 0u16).into())
         },
         cache: SchemaCache::new(),
     },),),
@@ -78,7 +78,7 @@ test_algebrize!(
         })),
         expression: map! {
             ("bar", 0u16).into() =>
-                mir::Expression::Reference(("foo", 0u16).into())
+                mir::Expression::Reference(Key::collection("foo", 0u16).into())
         },
         cache: SchemaCache::new(),
     }),),
@@ -101,7 +101,7 @@ test_algebrize!(
         })),
         expression: map! {
             ("foo.bar", 0u16).into() =>
-                mir::Expression::Reference(("foo.bar", 0u16).into())
+                mir::Expression::Reference(Key::collection("foo.bar", 0u16).into())
         },
         cache: SchemaCache::new(),
     }),),
@@ -124,7 +124,7 @@ test_algebrize!(
         })),
         expression: map! {
             ("$foo", 0u16).into() =>
-                mir::Expression::Reference(("$foo", 0u16).into())
+                mir::Expression::Reference(Key::collection("$foo", 0u16).into())
         },
         cache: SchemaCache::new(),
     }),),

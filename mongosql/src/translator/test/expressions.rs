@@ -3810,7 +3810,11 @@ mod subquery {
     use crate::{
         air, map,
         mapping_registry::{MqlMappingRegistryValue, MqlReferenceType},
-        mir::{self, binding_tuple::DatasourceName::Bottom, schema::SchemaCache},
+        mir::{
+            self,
+            binding_tuple::{DatasourceName::Bottom, Key},
+            schema::SchemaCache,
+        },
         unchecked_unique_linked_hash_map,
         util::{ROOT, mir_field_access},
     };
@@ -3840,7 +3844,7 @@ mod subquery {
                     cache: SchemaCache::new(),
                 })),
                 expression: map! {
-                    ("foo", 1u16).into() => mir::Expression::Reference(("foo", 1u16).into()),
+                    ("foo", 1u16).into() => mir::Expression::Reference(Key::collection("foo", 1u16).into()),
                 },
                 cache: SchemaCache::new(),
             })),
@@ -4015,7 +4019,7 @@ mod subquery {
                     cache: SchemaCache::new(),
                 })),
                 expression: map! {
-                    (Bottom, 1u16).into() => mir::Expression::Reference(("__bot", 1u16).into()),
+                    (Bottom, 1u16).into() => mir::Expression::Reference(Key::collection("__bot", 1u16).into()),
                     ("__bot", 1u16).into() => mir::Expression::Literal(mir::LiteralValue::Integer(42)),
                 },
                 cache: SchemaCache::new(),
@@ -4054,7 +4058,7 @@ mod subquery {
                     cache: SchemaCache::new(),
                 })),
                 expression: map! {
-                    ("foo", 1u16).into() => mir::Expression::Reference(("foo", 1u16).into()),
+                    ("foo", 1u16).into() => mir::Expression::Reference(Key::collection("foo", 1u16).into()),
                 },
                 cache: SchemaCache::new(),
             })),
@@ -4081,7 +4085,11 @@ mod subquery_comparison {
     use crate::{
         air,
         mapping_registry::{MqlMappingRegistryValue, MqlReferenceType},
-        mir::{self, binding_tuple::DatasourceName::Bottom, schema::SchemaCache},
+        mir::{
+            self,
+            binding_tuple::{DatasourceName::Bottom, Key},
+            schema::SchemaCache,
+        },
         schema::{ANY_DOCUMENT, Atomic, Document, Schema},
         set, unchecked_unique_linked_hash_map,
         util::mir_field_access,
@@ -4135,7 +4143,7 @@ mod subquery_comparison {
                         ("foo", 1u16).into() => mir::Expression::Document(mir::DocumentExpr {
                             document: unchecked_unique_linked_hash_map! {
                                 "a".to_string() => mir::Expression::FieldAccess(mir::FieldAccess {
-                                    expr: Box::new(mir::Expression::Reference(("foo", 1u16).into())),
+                                    expr: Box::new(mir::Expression::Reference(Key::collection("foo", 1u16).into())),
                                     field: "a".to_string(),
 
                                     is_nullable: true,
@@ -4208,7 +4216,7 @@ mod subquery_comparison {
                         ("foo", 1u16).into() => mir::Expression::Document(mir::DocumentExpr {
                             document: unchecked_unique_linked_hash_map! {
                                 "a".to_string() => mir::Expression::FieldAccess(mir::FieldAccess {
-                                    expr: Box::new(mir::Expression::Reference(("foo", 1u16).into())),
+                                    expr: Box::new(mir::Expression::Reference(Key::collection("foo", 1u16).into())),
                                     field: "a".to_string(),
 
                                     is_nullable: false,
@@ -4322,7 +4330,11 @@ mod subquery_exists {
     use crate::{
         air, map,
         mapping_registry::{MqlMappingRegistryValue, MqlReferenceType},
-        mir::{self, binding_tuple::DatasourceName::Bottom, schema::SchemaCache},
+        mir::{
+            self,
+            binding_tuple::{DatasourceName::Bottom, Key},
+            schema::SchemaCache,
+        },
         unchecked_unique_linked_hash_map,
         util::{ROOT, mir_field_access},
     };
@@ -4350,7 +4362,7 @@ mod subquery_exists {
                     cache: SchemaCache::new(),
                 })),
                 expression: map! {
-                    ("foo", 1u16).into() => mir::Expression::Reference(("foo", 1u16).into()),
+                    ("foo", 1u16).into() => mir::Expression::Reference(Key::collection("foo", 1u16).into()),
                 },
                 cache: SchemaCache::new(),
             }))

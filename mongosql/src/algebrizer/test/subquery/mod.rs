@@ -1,7 +1,11 @@
 use super::catalog;
 use crate::{
     ast, map,
-    mir::{binding_tuple::DatasourceName, schema::SchemaCache, *},
+    mir::{
+        binding_tuple::{DatasourceName, Key},
+        schema::SchemaCache,
+        *,
+    },
     multimap,
     schema::{Atomic, Document},
     set, unchecked_unique_linked_hash_map,
@@ -852,7 +856,7 @@ test_algebrize!(
                         cache: SchemaCache::new(),
                     })),
                     expression: map! {
-                        (DatasourceName::Aliased("bar".to_string()), 1u16).into() => Expression::Reference(("bar".to_string(), 1u16).into())
+                        (DatasourceName::Aliased("bar".to_string()), 1u16).into() => Expression::Reference(Key::collection("bar", 1u16).into())
                     },
                     cache: SchemaCache::new(),
                 })),
