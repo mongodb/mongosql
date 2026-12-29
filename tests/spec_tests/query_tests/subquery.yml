@@ -86,3 +86,16 @@ tests:
       - {'': {}}
       - {'': {}}
       - {'': {}}
+
+  - description: correlated subquery comparing an outer field to a literal
+    current_db: spec_query_subquery
+    query: "SELECT e.name AS name FROM employees AS e WHERE EXISTS (SELECT * FROM department AS d WHERE e.salary > 3 AND d.name = 'd1')"
+    result:
+      - { "": { "name": "b" } }
+      - { "": { "name": "c" } }
+
+  - description: correlated subquery with HAVING on the alias of an outer field
+    current_db: spec_query_subquery
+    query: "SELECT e.name AS name FROM employees AS e WHERE EXISTS (SELECT n FROM department AS d GROUP BY e.name AS n HAVING n = 'a')"
+    result:
+      - { "": { "name": "a" } }

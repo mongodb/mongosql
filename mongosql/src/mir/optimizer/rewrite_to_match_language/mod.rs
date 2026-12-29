@@ -18,6 +18,11 @@
 /// `{field: {$ne: null}}` existence guard, and a `NULL` literal operand is left
 /// in `$expr`. See `rewrite_comparison` for details.
 ///
+/// A condition is only rewritten if the Filter's source produces every
+/// datasource it uses. Any other datasource comes from an outer query or the
+/// left side of a LateralJoin. Those are translated to `let` variables, which
+/// native match language cannot reference.
+///
 /// Also note, MatchSplitting should ensure we never have a conjunction at this
 /// point, however we choose to make this optimization work independent of that
 /// one.
@@ -48,20 +53,23 @@ impl Optimizer for MatchLanguageRewriter {
         &self,
         st: Stage,
         _sm: SchemaCheckingMode,
-        _schema_state: &SchemaInferenceState,
+        schema_state: &SchemaInferenceState,
     ) -> (Stage, bool) {
-        let mut v = MatchLanguageRewriterVisitor::default();
+        let mut v = MatchLanguageRewriterVisitor {
+            schema_state,
+            changed: false,
+        };
         let new_stage = v.visit_stage(st);
         (new_stage, v.changed)
     }
 }
 
-#[derive(Default)]
-struct MatchLanguageRewriterVisitor {
+struct MatchLanguageRewriterVisitor<'a> {
+    schema_state: &'a SchemaInferenceState<'a>,
     changed: bool,
 }
 
-impl MatchLanguageRewriterVisitor {
+impl MatchLanguageRewriterVisitor<'_> {
     /// Returns `true` if every component of `field_path` can be addressed by
     /// native match language (find syntax), and `false` otherwise.
     ///
@@ -441,12 +449,15 @@ impl MatchLanguageRewriterVisitor {
     }
 }
 
-impl Visitor for MatchLanguageRewriterVisitor {
+impl Visitor for MatchLanguageRewriterVisitor<'_> {
     fn visit_stage(&mut self, node: Stage) -> Stage {
         let node = node.walk(self);
 
         match node.clone() {
-            Stage::Filter(f) => {
+            Stage::Filter(f)
+                if f.source
+                    .produces_datasources(&node.datasource_uses(), self.schema_state) =>
+            {
                 // If a Filter's condition can be rewritten to match language,
                 // replace the Filter with an MqlIntrinsic MatchFilter with the
                 // rewritten condition.
