@@ -122,7 +122,7 @@ fn mir_int_key(alias: &str, i: i32) -> mir::OptionallyAliasedExpr {
 
 fn mir_unalaised_key() -> mir::OptionallyAliasedExpr {
     mir::OptionallyAliasedExpr::Unaliased(mir::Expression::Reference(mir::ReferenceExpr {
-        key: mir::binding_tuple::Key::named("foo", 0),
+        key: mir::binding_tuple::Key::aliased("foo", 0),
     }))
 }
 
@@ -139,7 +139,7 @@ fn mir_count_agg(alias: &str) -> mir::AliasedAggregation {
 
 fn mir_reference(name: &str) -> mir::Expression {
     mir::Expression::Reference(mir::ReferenceExpr {
-        key: mir::binding_tuple::Key::named(name, 0),
+        key: mir::binding_tuple::Key::aliased(name, 0),
     })
 }
 
@@ -151,7 +151,7 @@ mod defines {
         method = defines,
         expected = {
             let expected: HashMap<Key, Expression> = map! {
-                Key::named("x", 0) => Literal(Integer(0),),
+                Key::aliased("x", 0) => Literal(Integer(0),),
                 Key::bot(0) => Literal(Integer(0),),
             };
             expected
@@ -160,7 +160,7 @@ mod defines {
             is_add_fields: false,
             source: mir_collection("foo", "bar"),
             expression: map! {
-                Key::named("x", 0) => Literal(Integer(0),),
+                Key::aliased("x", 0) => Literal(Integer(0),),
                 Key::bot(0) => Literal(Integer(0),)
             },
             cache: SchemaCache::new(),
@@ -441,8 +441,8 @@ mod field_uses {
                     source: Box::new(Stage::Project(Project {
                         source: mir_collection("sub", "col"),
                         expression: map! {
-                            Key::named("x", 1) => *mir_field_access_multi_part("bar", vec!["a", "b", "c"], true),
-                            Key::named("y", 1) => *mir_field_access_multi_part("bar", vec!["x"], true),
+                            Key::aliased("x", 1) => *mir_field_access_multi_part("bar", vec!["a", "b", "c"], true),
+                            Key::aliased("y", 1) => *mir_field_access_multi_part("bar", vec!["x"], true),
                         },
                         is_add_fields: false,
                         cache: SchemaCache::new(),
@@ -491,8 +491,8 @@ mod field_uses {
                         source: Box::new(Stage::Project(Project {
                             source: mir_collection("sub", "col"),
                             expression: map! {
-                                Key::named("y", 1) => *mir_field_access_multi_part("bar", vec!["x"], true),
-                                Key::named("x", 1) => *mir_field_access_multi_part("bar", vec!["a", "b", "c"], true),
+                                Key::aliased("y", 1) => *mir_field_access_multi_part("bar", vec!["x"], true),
+                                Key::aliased("x", 1) => *mir_field_access_multi_part("bar", vec!["a", "b", "c"], true),
                             },
                             is_add_fields: false,
                             cache: SchemaCache::new(),
@@ -533,8 +533,8 @@ mod field_uses {
                     source: Box::new(Stage::Project(Project {
                         source: mir_collection("sub", "col"),
                         expression: map! {
-                            Key::named("x", 1) => *mir_field_access_multi_part("bar", vec!["a", "b", "c"], true),
-                            Key::named("y", 1) => *mir_field_access_multi_part("bar", vec!["x"], true),
+                            Key::aliased("x", 1) => *mir_field_access_multi_part("bar", vec!["a", "b", "c"], true),
+                            Key::aliased("y", 1) => *mir_field_access_multi_part("bar", vec!["x"], true),
                         },
                         is_add_fields: false,
                         cache: SchemaCache::new(),
@@ -557,7 +557,7 @@ mod datasource_uses {
     test_datasource_uses!(
         filter,
         expected = {
-            let expected: HashSet<Key> = set![Key::named("x", 0), Key::named("y", 0),];
+            let expected: HashSet<Key> = set![Key::aliased("x", 0), Key::aliased("y", 0),];
             expected
         },
         input = Stage::Filter(Filter {
@@ -580,7 +580,7 @@ mod datasource_uses {
     test_datasource_uses!(
         sort,
         expected = {
-            let expected: HashSet<Key> = set![Key::named("x", 0), Key::named("y", 0),];
+            let expected: HashSet<Key> = set![Key::aliased("x", 0), Key::aliased("y", 0),];
             expected
         },
         input = Stage::Sort(Sort {
@@ -596,8 +596,11 @@ mod datasource_uses {
     test_datasource_uses!(
         group,
         expected = {
-            let expected: HashSet<Key> =
-                set![Key::named("x", 0), Key::named("y", 0), Key::named("z", 0)];
+            let expected: HashSet<Key> = set![
+                Key::aliased("x", 0),
+                Key::aliased("y", 0),
+                Key::aliased("z", 0)
+            ];
             expected
         },
         input = Stage::Group(Group {
@@ -648,8 +651,8 @@ mod substitute {
             cache: SchemaCache::new(),
         }),
         theta = map! {
-            Key::named("x",0) => mir_int_expr(42),
-            Key::named("y",0) => mir_int_expr(55),
+            Key::aliased("x",0) => mir_int_expr(42),
+            Key::aliased("y",0) => mir_int_expr(55),
         },
     );
 
@@ -672,7 +675,7 @@ mod substitute {
             cache: SchemaCache::new(),
         }),
         theta = map! {
-            Key::named("foo",0) =>
+            Key::aliased("foo",0) =>
                 mir::Expression::Document(mir::DocumentExpr {
                     document: unchecked_unique_linked_hash_map! {
                         "x".to_string() => *mir_field_access("bar", "x2", true),
@@ -701,7 +704,7 @@ mod substitute {
             cache: SchemaCache::new(),
         }),
         theta = map! {
-            Key::named("foo",0) => *mir_field_access("bar", "a", true),
+            Key::aliased("foo",0) => *mir_field_access("bar", "a", true),
         },
     );
 
@@ -724,7 +727,7 @@ mod substitute {
             cache: SchemaCache::new(),
         }),
         theta = map! {
-            Key::named("foo",0) => mir_reference("bar"),
+            Key::aliased("foo",0) => mir_reference("bar"),
         },
     );
 
@@ -773,9 +776,9 @@ mod substitute {
             cache: SchemaCache::new(),
         }),
         theta = map! {
-            Key::named("x",0) => mir_int_expr(42),
-            Key::named("y",0) => mir_int_expr(55),
-            Key::named("z",0) => mir_int_expr(0),
+            Key::aliased("x",0) => mir_int_expr(42),
+            Key::aliased("y",0) => mir_int_expr(55),
+            Key::aliased("z",0) => mir_int_expr(0),
         },
     );
 
@@ -798,7 +801,7 @@ mod substitute {
             cache: SchemaCache::new(),
         }),
         theta = map! {
-            Key::named("x",0) => mir::Expression::Document(unchecked_unique_linked_hash_map! {
+            Key::aliased("x",0) => mir::Expression::Document(unchecked_unique_linked_hash_map! {
                 "a".to_string() => *mir_field_access("y", "a", true),
                 "b".to_string() => *mir_field_access("y", "b", true),
             }.into()),
@@ -830,7 +833,7 @@ mod substitute {
             cache: SchemaCache::new(),
         }))),
         theta = map! {
-            Key::named("x",0) => mir::Expression::Document(unchecked_unique_linked_hash_map! {
+            Key::aliased("x",0) => mir::Expression::Document(unchecked_unique_linked_hash_map! {
                 "a".to_string() => *mir_field_access("y", "a", true),
                 "b".to_string() => *mir_field_access("y", "b", true),
             }.into()),
@@ -856,7 +859,7 @@ mod substitute {
             cache: SchemaCache::new(),
         }),
         theta = map! {
-            Key::named("x",0) => mir::Expression::Document(unchecked_unique_linked_hash_map! {
+            Key::aliased("x",0) => mir::Expression::Document(unchecked_unique_linked_hash_map! {
                 "a".to_string() => mir::Expression::Document(unchecked_unique_linked_hash_map! {
                     "c".to_string() => *mir_field_access("y", "a", true),
                 }.into()),
@@ -883,7 +886,7 @@ mod substitute {
             cache: SchemaCache::new(),
         }),
         theta = map! {
-            Key::named("z",0) => mir::Expression::Document(unchecked_unique_linked_hash_map! {
+            Key::aliased("z",0) => mir::Expression::Document(unchecked_unique_linked_hash_map! {
                 "a".to_string() => *mir_field_access("y", "a", true),
                 "b".to_string() => *mir_field_access("y", "b", true),
             }.into()),
@@ -918,7 +921,7 @@ mod substitute {
             cache: SchemaCache::new(),
         }))),
         theta = map! {
-            Key::named("z",0) => mir::Expression::Document(unchecked_unique_linked_hash_map! {
+            Key::aliased("z",0) => mir::Expression::Document(unchecked_unique_linked_hash_map! {
                 "a".to_string() => *mir_field_access("y", "a", true),
             }.into()),
         },
@@ -936,7 +939,7 @@ mod substitute {
             cache: SchemaCache::new(),
         }),
         theta = map! {
-            Key::named("x",0) => mir::Expression::Document(unchecked_unique_linked_hash_map! {
+            Key::aliased("x",0) => mir::Expression::Document(unchecked_unique_linked_hash_map! {
                 "a".to_string() => mir_int_expr(42),
                 "b".to_string() => mir_int_expr(43),
             }.into()),
@@ -964,8 +967,8 @@ mod substitute {
             cache: SchemaCache::new(),
         }),
         theta = map! {
-            Key::named("x",0) => mir_int_expr(42),
-            Key::named("y",0) => mir_int_expr(55),
+            Key::aliased("x",0) => mir_int_expr(42),
+            Key::aliased("y",0) => mir_int_expr(55),
         },
     );
 }

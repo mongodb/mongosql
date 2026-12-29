@@ -386,7 +386,7 @@ test_move_stage!(
                 cache: SchemaCache::new(),
             }).into(),
             expression: BindingTuple(map! {
-                Key::named("bar", 0u16) => mir::Expression::Document(
+                Key::aliased("bar", 0u16) => mir::Expression::Document(
                     unchecked_unique_linked_hash_map! {
                         "x".to_string() => mir::Expression::Literal(mir::LiteralValue::Integer(42)),
                     }.into()
@@ -407,7 +407,7 @@ test_move_stage!(
                         is_add_fields: false,
                 source: mir_collection("foo", "bar"),
                 expression: BindingTuple(map! {
-                    Key::named("bar", 0u16) => mir::Expression::Document(
+                    Key::aliased("bar", 0u16) => mir::Expression::Document(
                         unchecked_unique_linked_hash_map! {
                             "x".to_string() => mir::Expression::Literal(mir::LiteralValue::Integer(42)),
                         }.into()
@@ -444,7 +444,7 @@ test_move_stage_no_op!(
                             is_add_fields: false,
                     source: mir_collection("foo", "bar"),
                     expression: BindingTuple(map! {
-                        Key::named("bar", 0u16) => mir::Expression::Document(
+                        Key::aliased("bar", 0u16) => mir::Expression::Document(
                             unchecked_unique_linked_hash_map! {
                                 "x".to_string() => mir::Expression::Literal(mir::LiteralValue::Integer(42)),
                             }.into()
@@ -655,7 +655,7 @@ test_move_stage!(
         })
         .into(),
         expression: BindingTuple(map! {
-            Key::named("bar", 0u16) => *mir_field_access("bar", "x", true),
+            Key::aliased("bar", 0u16) => *mir_field_access("bar", "x", true),
         }),
         cache: SchemaCache::new(),
     }),
@@ -666,7 +666,7 @@ test_move_stage!(
                 is_add_fields: false,
                 source: mir_collection("foo", "bar"),
                 expression: BindingTuple(map! {
-                    Key::named("bar", 0u16) => *mir_field_access("bar", "x", true),
+                    Key::aliased("bar", 0u16) => *mir_field_access("bar", "x", true),
                 }),
                 cache: SchemaCache::new(),
             })
@@ -701,7 +701,7 @@ test_move_stage!(
         })
         .into(),
         expression: BindingTuple(map! {
-            Key::named("bar", 0u16) => *mir_field_access("bar", "x", true),
+            Key::aliased("bar", 0u16) => *mir_field_access("bar", "x", true),
         }),
         cache: SchemaCache::new(),
     }),
@@ -718,7 +718,7 @@ test_move_stage!(
             })
             .into(),
             expression: BindingTuple(map! {
-                Key::named("bar", 0u16) => *mir_field_access("bar", "x", true),
+                Key::aliased("bar", 0u16) => *mir_field_access("bar", "x", true),
             }),
             cache: SchemaCache::new(),
         })
@@ -767,7 +767,7 @@ test_move_stage!(
             cache: SchemaCache::new(),
         }).into(),
         expression: BindingTuple(map! {
-            Key::named("bar", 0u16) => mir::Expression::Document(
+            Key::aliased("bar", 0u16) => mir::Expression::Document(
                 unchecked_unique_linked_hash_map! {
                     "x".to_string() => mir::Expression::Literal(mir::LiteralValue::Integer(42)),
                 }.into()
@@ -782,7 +782,7 @@ test_move_stage!(
                         is_add_fields: false,
                 source: mir_collection("foo", "bar"),
                 expression: BindingTuple(map! {
-                    Key::named("bar", 0u16) => mir::Expression::Document(
+                    Key::aliased("bar", 0u16) => mir::Expression::Document(
                         unchecked_unique_linked_hash_map! {
                             "x".to_string() => mir::Expression::Literal(mir::LiteralValue::Integer(42)),
                         }.into()
@@ -794,7 +794,7 @@ test_move_stage!(
                     mir::ScalarFunctionApplication {
                     function: mir::ScalarFunction::Lt,
                     args: vec![
-                        mir::Expression::Reference(Key::named("bar", 0u16).into()),
+                        mir::Expression::Reference(Key::aliased("bar", 0u16).into()),
                         mir::Expression::Literal(mir::LiteralValue::Integer(54)),
                     ],
                     is_nullable: false,
@@ -807,7 +807,7 @@ test_move_stage!(
             mir::ScalarFunctionApplication {
                 function: mir::ScalarFunction::Lt,
                 args: vec![
-                    mir::Expression::Reference(Key::named("bar", 0u16).into()),
+                    mir::Expression::Reference(Key::aliased("bar", 0u16).into()),
                     mir::Expression::Literal(mir::LiteralValue::Integer(42)),
                 ],
                 is_nullable: false,
@@ -850,7 +850,7 @@ test_move_stage!(
                 expression: BindingTuple(map! {
                     // In any real query, "bar" will be bound to a Document, but we just use a
                     // Literal for simplicity.
-                    Key::named("bar", 0u16) => mir::Expression::Document(
+                    Key::aliased("bar", 0u16) => mir::Expression::Document(
                         unchecked_unique_linked_hash_map! {
                             "x".to_string() => mir::Expression::Literal(mir::LiteralValue::Integer(42)),
                         }.into()
@@ -881,7 +881,7 @@ test_move_stage!(
                 expression: BindingTuple(map! {
                     // In any real query, "bar" will be bound to a Document, but we just use a
                     // Literal for simplicity.
-                    Key::named("bar2", 0u16) => mir::Expression::Document(
+                    Key::aliased("bar2", 0u16) => mir::Expression::Document(
                         unchecked_unique_linked_hash_map! {
                             "x".to_string() => mir::Expression::Literal(mir::LiteralValue::Integer(42)),
                         }.into()
@@ -907,7 +907,7 @@ test_move_stage!(
                     expression: BindingTuple(map! {
                         // In any real query, "bar" will be bound to a Document, but we just use a
                         // Literal for simplicity.
-                        Key::named("bar", 0u16) => mir::Expression::Document(
+                        Key::aliased("bar", 0u16) => mir::Expression::Document(
                             unchecked_unique_linked_hash_map! {
                                 "x".to_string() => mir::Expression::Literal(mir::LiteralValue::Integer(42)),
                             }.into()
@@ -921,7 +921,7 @@ test_move_stage!(
                     expression: BindingTuple(map! {
                         // In any real query, "bar" will be bound to a Document, but we just use a
                         // Literal for simplicity.
-                        Key::named("bar2", 0u16) => mir::Expression::Document(
+                        Key::aliased("bar2", 0u16) => mir::Expression::Document(
                             unchecked_unique_linked_hash_map! {
                                 "x".to_string() => mir::Expression::Literal(mir::LiteralValue::Integer(42)),
                             }.into()
@@ -938,7 +938,7 @@ test_move_stage!(
                 mir::ScalarFunctionApplication {
                     function: mir::ScalarFunction::Lt,
                     args: vec![
-                        mir::Expression::Reference(Key::named("bar2", 0u16).into()),
+                        mir::Expression::Reference(Key::aliased("bar2", 0u16).into()),
                         mir::Expression::Literal(mir::LiteralValue::Integer(42)),
                     ],
                     is_nullable: false,
@@ -959,8 +959,8 @@ test_move_stage!(
         condition: Some(Expression::ScalarFunction(mir::ScalarFunctionApplication {
             function: mir::ScalarFunction::Lt,
             args: vec![
-                mir::Expression::Reference(Key::named("bar", 0u16).into()),
-                mir::Expression::Reference(Key::named("bar2", 0u16).into()),
+                mir::Expression::Reference(Key::aliased("bar", 0u16).into()),
+                mir::Expression::Reference(Key::aliased("bar2", 0u16).into()),
             ],
             is_nullable: true,
         })),
@@ -980,8 +980,8 @@ test_move_stage!(
         condition: Expression::ScalarFunction(mir::ScalarFunctionApplication::new(
             mir::ScalarFunction::Lt,
             vec![
-                mir::Expression::Reference(Key::named("bar", 0u16).into()),
-                mir::Expression::Reference(Key::named("bar2", 0u16).into()),
+                mir::Expression::Reference(Key::aliased("bar", 0u16).into()),
+                mir::Expression::Reference(Key::aliased("bar2", 0u16).into()),
             ],
         )),
         cache: SchemaCache::new(),
@@ -1002,8 +1002,8 @@ test_move_stage_no_op!(
         condition: Expression::ScalarFunction(mir::ScalarFunctionApplication::new(
             mir::ScalarFunction::Lt,
             vec![
-                mir::Expression::Reference(Key::named("bar", 0u16).into()),
-                mir::Expression::Reference(Key::named("bar2", 0u16).into()),
+                mir::Expression::Reference(Key::aliased("bar", 0u16).into()),
+                mir::Expression::Reference(Key::aliased("bar2", 0u16).into()),
             ],
         )),
         cache: SchemaCache::new(),
@@ -1018,8 +1018,8 @@ test_move_stage!(
             condition: Expression::ScalarFunction(mir::ScalarFunctionApplication {
                 function: mir::ScalarFunction::Lt,
                 args: vec![
-                    mir::Expression::Reference(Key::named("bar", 0u16).into()),
-                    mir::Expression::Reference(Key::named("bar", 0u16).into()),
+                    mir::Expression::Reference(Key::aliased("bar", 0u16).into()),
+                    mir::Expression::Reference(Key::aliased("bar", 0u16).into()),
                 ],
                 is_nullable: true,
             }),
@@ -1044,8 +1044,8 @@ test_move_stage!(
         condition: Expression::ScalarFunction(mir::ScalarFunctionApplication::new(
             mir::ScalarFunction::Lt,
             vec![
-                mir::Expression::Reference(Key::named("bar", 0u16).into()),
-                mir::Expression::Reference(Key::named("bar", 0u16).into()),
+                mir::Expression::Reference(Key::aliased("bar", 0u16).into()),
+                mir::Expression::Reference(Key::aliased("bar", 0u16).into()),
             ],
         )),
         cache: SchemaCache::new(),
@@ -1064,8 +1064,8 @@ test_move_stage!(
                 Expression::ScalarFunction(mir::ScalarFunctionApplication {
                     function: mir::ScalarFunction::Lt,
                     args: vec![
-                        mir::Expression::Reference(Key::named("bar", 0u16).into()),
-                        mir::Expression::Reference(Key::named("bar2", 0u16).into()),
+                        mir::Expression::Reference(Key::aliased("bar", 0u16).into()),
+                        mir::Expression::Reference(Key::aliased("bar2", 0u16).into()),
                     ],
                     is_nullable: false,
                 })
@@ -1088,8 +1088,8 @@ test_move_stage!(
         condition: Expression::ScalarFunction(mir::ScalarFunctionApplication {
             function: mir::ScalarFunction::Lt,
             args: vec![
-                mir::Expression::Reference(Key::named("bar", 0u16).into()),
-                mir::Expression::Reference(Key::named("bar2", 0u16).into()),
+                mir::Expression::Reference(Key::aliased("bar", 0u16).into()),
+                mir::Expression::Reference(Key::aliased("bar2", 0u16).into()),
             ],
             is_nullable: false,
         }),
@@ -1126,7 +1126,7 @@ test_move_stage!(
                     cache: SchemaCache::new(),
                 }).into(),
                 expression: BindingTuple(map! {
-                    Key::named("bar", 0u16) => mir::Expression::Document(
+                    Key::aliased("bar", 0u16) => mir::Expression::Document(
                         unchecked_unique_linked_hash_map! {
                             "x".to_string() => mir::Expression::Literal(mir::LiteralValue::Integer(42)),
                         }.into()
@@ -1140,7 +1140,7 @@ test_move_stage!(
                 expression: BindingTuple(map! {
                     // In any real query, "bar" will be bound to a Document, but we just use a
                     // Literal for simplicity.
-                    Key::named("bar2", 0u16) => mir::Expression::Document(
+                    Key::aliased("bar2", 0u16) => mir::Expression::Document(
                         unchecked_unique_linked_hash_map! {
                             "x".to_string() => mir::Expression::Literal(mir::LiteralValue::Integer(42)),
                         }.into()),
@@ -1163,7 +1163,7 @@ test_move_stage!(
                             is_add_fields: false,
                     source: mir_collection("foo", "bar"),
                     expression: BindingTuple(map! {
-                        Key::named("bar", 0u16) => mir::Expression::Document(
+                        Key::aliased("bar", 0u16) => mir::Expression::Document(
                             unchecked_unique_linked_hash_map! {
                                 "x".to_string() => mir::Expression::Literal(mir::LiteralValue::Integer(42)),
                             }.into()
@@ -1177,7 +1177,7 @@ test_move_stage!(
                     expression: BindingTuple(map! {
                         // In any real query, "bar" will be bound to a Document, but we just use a
                         // Literal for simplicity.
-                        Key::named("bar2", 0u16) => mir::Expression::Document(
+                        Key::aliased("bar2", 0u16) => mir::Expression::Document(
                             unchecked_unique_linked_hash_map! {
                                 "x".to_string() => mir::Expression::Literal(mir::LiteralValue::Integer(42)),
                             }.into()
@@ -1217,7 +1217,7 @@ test_move_stage!(
                 expression: BindingTuple(map! {
                     // In any real query, "bar" will be bound to a Document, but we just use a
                     // Literal for simplicity.
-                    Key::named("bar", 0u16) => mir::Expression::Document(
+                    Key::aliased("bar", 0u16) => mir::Expression::Document(
                         unchecked_unique_linked_hash_map! {
                             "x".to_string() => mir::Expression::Literal(mir::LiteralValue::Integer(42)),
                         }.into()
@@ -1248,7 +1248,7 @@ test_move_stage!(
                 expression: BindingTuple(map! {
                     // In any real query, "bar" will be bound to a Document, but we just use a
                     // Literal for simplicity.
-                    Key::named("bar2", 0u16) => mir::Expression::Document(
+                    Key::aliased("bar2", 0u16) => mir::Expression::Document(
                         unchecked_unique_linked_hash_map! {
                             "x".to_string() => mir::Expression::Literal(mir::LiteralValue::Integer(42)),
                         }.into()
@@ -1273,7 +1273,7 @@ test_move_stage!(
                     expression: BindingTuple(map! {
                         // In any real query, "bar" will be bound to a Document, but we just use a
                         // Literal for simplicity.
-                        Key::named("bar", 0u16) => mir::Expression::Document(
+                        Key::aliased("bar", 0u16) => mir::Expression::Document(
                             unchecked_unique_linked_hash_map! {
                                 "x".to_string() => mir::Expression::Literal(mir::LiteralValue::Integer(42)),
                             }.into()),
@@ -1286,7 +1286,7 @@ test_move_stage!(
                     expression: BindingTuple(map! {
                         // In any real query, "bar" will be bound to a Document, but we just use a
                         // Literal for simplicity.
-                        Key::named("bar2", 0u16) => mir::Expression::Document(
+                        Key::aliased("bar2", 0u16) => mir::Expression::Document(
                             unchecked_unique_linked_hash_map! {
                                 "x".to_string() => mir::Expression::Literal(mir::LiteralValue::Integer(42)),
                             }.into()
@@ -1301,7 +1301,7 @@ test_move_stage!(
             condition: Expression::ScalarFunction(mir::ScalarFunctionApplication {
                     function: mir::ScalarFunction::Lt,
                     args: vec![
-                        mir::Expression::Reference(Key::named("bar2", 0u16).into()),
+                        mir::Expression::Reference(Key::aliased("bar2", 0u16).into()),
                         mir::Expression::Literal(mir::LiteralValue::Integer(42)),
                     ],
                     is_nullable: false
@@ -1339,7 +1339,7 @@ test_move_stage!(
                 expression: BindingTuple(map! {
                     // In any real query, "bar" will be bound to a Document, but we just use a
                     // Literal for simplicity.
-                    Key::named("bar", 0u16) => mir::Expression::Document(
+                    Key::aliased("bar", 0u16) => mir::Expression::Document(
                         unchecked_unique_linked_hash_map! {
                             "x".to_string() => mir::Expression::Literal(mir::LiteralValue::Integer(42)),
                         }.into()
@@ -1353,7 +1353,7 @@ test_move_stage!(
                 expression: BindingTuple(map! {
                     // In any real query, "bar" will be bound to a Document, but we just use a
                     // Literal for simplicity.
-                    Key::named("bar2", 0u16) => mir::Expression::Document(
+                    Key::aliased("bar2", 0u16) => mir::Expression::Document(
                         unchecked_unique_linked_hash_map! {
                             "x".to_string() => mir::Expression::Literal(mir::LiteralValue::Integer(42)),
                         }.into()
@@ -1376,7 +1376,7 @@ test_move_stage!(
                             is_add_fields: false,
                     source: mir_collection("foo", "bar"),
                     expression: BindingTuple(map! {
-                        Key::named("bar", 0u16) => mir::Expression::Document(
+                        Key::aliased("bar", 0u16) => mir::Expression::Document(
                             unchecked_unique_linked_hash_map! {
                                 "x".to_string() => mir::Expression::Literal(mir::LiteralValue::Integer(42)),
                             }.into()
@@ -1390,7 +1390,7 @@ test_move_stage!(
                     expression: BindingTuple(map! {
                         // In any real query, "bar" will be bound to a Document, but we just use a
                         // Literal for simplicity.
-                        Key::named("bar2", 0u16) => mir::Expression::Document(
+                        Key::aliased("bar2", 0u16) => mir::Expression::Document(
                             unchecked_unique_linked_hash_map! {
                                 "x".to_string() => mir::Expression::Literal(mir::LiteralValue::Integer(42)),
                             }.into()
@@ -1404,7 +1404,7 @@ test_move_stage!(
             .into(),
             condition: Expression::ScalarFunction(
                 mir::ScalarFunctionApplication::new(mir::ScalarFunction::Lt,vec![
-                        mir::Expression::Reference(Key::named("bar", 0u16).into()),
+                        mir::Expression::Reference(Key::aliased("bar", 0u16).into()),
                         mir::Expression::Literal(mir::LiteralValue::Integer(42)),
                     ],)
             ),
@@ -1439,12 +1439,12 @@ test_move_stage!(
                     cache: SchemaCache::new(),
                 })),
                 expression: BindingTuple(map! {
-                    Key::named("bar", 1u16) => Expression::Reference(("bar", 1u16).into()),
+                    Key::aliased("bar", 1u16) => Expression::Reference(("bar", 1u16).into()),
                 }),
                 cache: SchemaCache::new(),
             })),
             expression: BindingTuple(map! {
-                Key::named("bar", 0u16) => Expression::Reference(("bar", 1u16).into()),
+                Key::aliased("bar", 0u16) => Expression::Reference(("bar", 1u16).into()),
             }),
             cache: SchemaCache::new(),
         })),
@@ -1459,12 +1459,12 @@ test_move_stage!(
                     is_add_fields: false,
                     source: mir_collection("foo", "bar"),
                     expression: BindingTuple(map! {
-                        Key::named("bar", 1u16) => Expression::Reference(("bar", 1u16).into()),
+                        Key::aliased("bar", 1u16) => Expression::Reference(("bar", 1u16).into()),
                     }),
                     cache: SchemaCache::new(),
                 })),
                 expression: BindingTuple(map! {
-                    Key::named("bar", 0u16) => Expression::Reference(("bar", 1u16).into()),
+                    Key::aliased("bar", 0u16) => Expression::Reference(("bar", 1u16).into()),
                 }),
                 cache: SchemaCache::new(),
             })),
@@ -1490,7 +1490,7 @@ test_move_stage!(
             condition: Expression::ScalarFunction(mir::ScalarFunctionApplication::new(
                 mir::ScalarFunction::Eq,
                 vec![
-                    mir::Expression::Reference(Key::named("bar", 0u16).into()),
+                    mir::Expression::Reference(Key::aliased("bar", 0u16).into()),
                     mir::Expression::Literal(mir::LiteralValue::Integer(42)),
                 ],
             )),
@@ -1501,8 +1501,8 @@ test_move_stage!(
         condition: Some(Expression::ScalarFunction(mir::ScalarFunctionApplication {
             function: mir::ScalarFunction::Lt,
             args: vec![
-                mir::Expression::Reference(Key::named("bar", 0u16).into()),
-                mir::Expression::Reference(Key::named("bar2", 0u16).into()),
+                mir::Expression::Reference(Key::aliased("bar", 0u16).into()),
+                mir::Expression::Reference(Key::aliased("bar2", 0u16).into()),
             ],
             is_nullable: true
         })),
@@ -1521,14 +1521,14 @@ test_move_stage!(
             })
             .into(),
             condition: Expression::ScalarFunction(mir::ScalarFunctionApplication::new(mir::ScalarFunction::Lt,vec![
-                    mir::Expression::Reference(Key::named("bar", 0u16).into()),
-                    mir::Expression::Reference(Key::named("bar2", 0u16).into()),
+                    mir::Expression::Reference(Key::aliased("bar", 0u16).into()),
+                    mir::Expression::Reference(Key::aliased("bar2", 0u16).into()),
                 ],)),
             cache: SchemaCache::new(),
         })
         .into(),
         condition: Expression::ScalarFunction(mir::ScalarFunctionApplication::new(mir::ScalarFunction::Eq,vec![
-                mir::Expression::Reference(Key::named("bar", 0u16).into()),
+                mir::Expression::Reference(Key::aliased("bar", 0u16).into()),
                 mir::Expression::Literal(mir::LiteralValue::Integer(42)),
             ],)),
         cache: SchemaCache::new(),
@@ -2275,7 +2275,7 @@ test_move_stage!(
                     cache: SchemaCache::new(),
                 }).into(),
                 expression: BindingTuple(map! {
-                    Key::named("bar", 0u16) => mir::Expression::Document(
+                    Key::aliased("bar", 0u16) => mir::Expression::Document(
                         unchecked_unique_linked_hash_map! {
                             "x".to_string() => mir::Expression::Literal(mir::LiteralValue::Integer(42)),
                         }.into()
@@ -2310,7 +2310,7 @@ test_move_stage!(
                             is_add_fields: false,
                     source: mir_collection("foo", "bar"),
                     expression: BindingTuple(map! {
-                        Key::named("bar", 0u16) => mir::Expression::Document(
+                        Key::aliased("bar", 0u16) => mir::Expression::Document(
                             unchecked_unique_linked_hash_map! {
                                 "x".to_string() => mir::Expression::Literal(mir::LiteralValue::Integer(42)),
                             }.into()
@@ -2498,7 +2498,7 @@ test_move_stage!(
                 }),
                 Expression::MqlIntrinsicFieldExistence(FieldAccess {
                     expr: Box::new(Expression::Reference(ReferenceExpr {
-                        key: Key::named("nullable_fields", 0),
+                        key: Key::aliased("nullable_fields", 0),
                     })),
                     field: "a".to_string(),
                     is_nullable: true,
@@ -2557,7 +2557,7 @@ test_move_stage!(
                 }),
                 Expression::MqlIntrinsicFieldExistence(FieldAccess {
                     expr: Box::new(Expression::Reference(ReferenceExpr {
-                        key: Key::named("nullable_fields", 0),
+                        key: Key::aliased("nullable_fields", 0),
                     })),
                     field: "a".to_string(),
                     is_nullable: true,

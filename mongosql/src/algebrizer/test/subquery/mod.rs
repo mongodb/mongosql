@@ -852,7 +852,7 @@ test_algebrize!(
                         cache: SchemaCache::new(),
                     })),
                     expression: map! {
-                        (DatasourceName::Named("bar".to_string()), 1u16).into() => Expression::Reference(("bar".to_string(), 1u16).into())
+                        (DatasourceName::Aliased("bar".to_string()), 1u16).into() => Expression::Reference(("bar".to_string(), 1u16).into())
                     },
                     cache: SchemaCache::new(),
                 })),

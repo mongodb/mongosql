@@ -86,8 +86,8 @@ pub(crate) fn mir_project_collection(
             cache: mir::schema::SchemaCache::new(),
         })),
         expression: BindingTuple(map! {
-            Key::named(expected_name, scope) => mir::Expression::Reference(mir::ReferenceExpr {
-                key: Key::named(collection_name, scope),
+            Key::aliased(expected_name, scope) => mir::Expression::Reference(mir::ReferenceExpr {
+                key: Key::aliased(collection_name, scope),
             }),
         }),
         cache: mir::schema::SchemaCache::new(),
@@ -169,7 +169,7 @@ fn make_key(key_name: &str) -> Key {
     if key_name == "__bot__" {
         Key::bot(0)
     } else {
-        Key::named(key_name, 0)
+        Key::aliased(key_name, 0)
     }
 }
 
