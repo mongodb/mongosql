@@ -3712,7 +3712,7 @@ mod collision_check {
             fn $func_name() {
                 let mut env_instance = SchemaEnvironment::new();
                 $(
-                    let key = Key::named($key, 0);
+                    let key = Key::aliased($key, 0);
                     env_instance.insert(key, $value);
                 )*
                 let res = env_instance.check_for_non_namespaced_collisions();

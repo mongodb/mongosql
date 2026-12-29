@@ -22,9 +22,9 @@ impl Key {
         }
     }
 
-    pub fn named(name: &str, scope: u16) -> Self {
+    pub fn aliased(name: &str, scope: u16) -> Self {
         Self {
-            datasource: DatasourceName::Named(name.to_string()),
+            datasource: DatasourceName::Aliased(name.to_string()),
             scope,
         }
     }
@@ -44,10 +44,16 @@ where
     }
 }
 
+/// The name component of a [`Key`]. The variant order matters: `Key` derives
+/// `Ord`, and `BindingTuple` is a `BTreeMap<Key, _>`, so reordering variants
+/// changes the order of keys in generated `$project` stages.
 #[derive(PartialEq, Eq, PartialOrd, Ord, Debug, Clone, Hash)]
 pub enum DatasourceName {
+    /// The anonymous datasource for bare expressions, e.g. `SELECT 1 + 1`.
     Bottom,
-    Named(String),
+    /// A user-visible datasource alias, explicit (`FROM users AS u`) or
+    /// defaulted to the collection name (`FROM users`).
+    Aliased(String),
 }
 
 impl<S> From<S> for DatasourceName
@@ -55,7 +61,7 @@ where
     S: Into<String>,
 {
     fn from(name: S) -> Self {
-        Self::Named(name.into())
+        Self::Aliased(name.into())
     }
 }
 

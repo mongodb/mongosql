@@ -309,7 +309,7 @@ pub enum Expression {
 impl Expression {
     pub fn into_date_part(self) -> Option<DatePart> {
         match self {
-            Expression::Identifier(IdentifierExpr { name: i, .. }) => i.as_str().try_into().ok(),
+            Expression::Identifier(IdentifierExpr { name: i, .. }) => i.parse().ok(),
             _ => None
         }
     }
@@ -541,10 +541,10 @@ impl TryFrom<FunctionName> for DatePart {
     }
 }
 
-impl TryFrom<&str> for DatePart {
-    type Error = String;
+impl std::str::FromStr for DatePart {
+    type Err = String;
 
-    fn try_from(name: &str) -> Result<Self, Self::Error> {
+    fn from_str(name: &str) -> Result<Self, Self::Err> {
         match name.to_uppercase().as_str() {
             "SQL_TSI_FRAC_SECOND" => Ok(DatePart::Millisecond),
             "SQL_TSI_SECOND" => Ok(DatePart::Second),
@@ -576,14 +576,14 @@ impl TryFrom<&str> for DatePart {
     }
 }
 
-impl TryFrom<&str> for FunctionName {
-    type Error = String;
+impl std::str::FromStr for FunctionName {
+    type Err = String;
 
     /// Takes a case-insensitive string of a function name and tries to return the
     /// corresponding enum. Returns an error string if the name is not recognized.
     ///
-    /// The reciprocal `try_into` method on the `&str` type is implicitly defined.
-    fn try_from(name: &str) -> Result<Self, Self::Error> {
+    /// This also makes `parse` available on the `&str` type.
+    fn from_str(name: &str) -> Result<Self, Self::Err> {
         match name.to_uppercase().as_str() {
             // Keep in sync with `FunctionName::as_str` below.
             "ABS" => Ok(FunctionName::Abs),

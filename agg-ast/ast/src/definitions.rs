@@ -1176,10 +1176,10 @@ impl std::fmt::Display for UntaggedOperatorName {
     }
 }
 
-impl TryFrom<&str> for UntaggedOperatorName {
-    type Error = String;
+impl std::str::FromStr for UntaggedOperatorName {
+    type Err = String;
 
-    fn try_from(value: &str) -> Result<Self, String> {
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
         serde_json::from_str(value).map_err(|e| format!("Failed to deserialize operator name: {e}"))
     }
 }

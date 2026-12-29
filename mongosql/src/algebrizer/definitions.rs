@@ -640,7 +640,7 @@ impl<'a> Algebrizer<'a> {
                 // For a Substar, a.*, we map the name of the Substar, 'a', to a Key
                 // containing 'a' and the proper scope level.
                 ast::SelectValuesExpression::Substar(s) => {
-                    let datasource = DatasourceName::Named(s.datasource.clone());
+                    let datasource = DatasourceName::Aliased(s.datasource.clone());
                     let key = Key {
                         datasource: datasource.clone(),
                         scope: expression_algebrizer.scope_level,
@@ -660,7 +660,7 @@ impl<'a> Algebrizer<'a> {
                         key,
                         mir::Expression::Reference(
                             Key {
-                                datasource: DatasourceName::Named(s.datasource),
+                                datasource: DatasourceName::Aliased(s.datasource),
                                 scope,
                             }
                             .into(),

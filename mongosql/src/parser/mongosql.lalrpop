@@ -275,7 +275,7 @@ ExistsExpr: Expression = {
 
 FunctionExpr: FunctionExpr = {
     <i:ID> LEFT_PAREN <q:SetQuantifier?> <e:CommaStar<Expression>> RIGHT_PAREN =>? {
-        let function = FunctionName::try_from(i)?;
+        let function = i.parse::<FunctionName>()?;
         Ok(FunctionExpr {
             function,
             args: FunctionArguments::Args(e),
@@ -284,7 +284,7 @@ FunctionExpr: FunctionExpr = {
     },
 
     <i:ID> LEFT_PAREN <q:SetQuantifier?> STAR RIGHT_PAREN =>? {
-        let function = FunctionName::try_from(i)?;
+        let function = i.parse::<FunctionName>()?;
         Ok(FunctionExpr {
             function,
             args: FunctionArguments::Star,
@@ -362,7 +362,7 @@ LiteralEscape: Expression = {
 
 Extract: ExtractExpr = {
   EXTRACT LEFT_PAREN <i:ID> FROM <e:Expression> RIGHT_PAREN =>? Ok(ExtractExpr {
-    extract_spec: i.try_into()?,
+    extract_spec: i.parse()?,
     arg: Box::new(e),
   }),
 }
@@ -441,7 +441,7 @@ FunctionArgument: FunctionArgument = {
         // Check if this is a bare identifier that could be a function name
         match &e {
             Expression::Identifier(IdentifierExpr { name: id, is_delimited: false }) => {
-                match FunctionName::try_from(id.as_str()) {
+                match id.parse::<FunctionName>() {
                     Ok(f) => FunctionArgument::NamedFunction(NamedFunction::Function(f)),
                     Err(_) => FunctionArgument::Expr(e),
                 }

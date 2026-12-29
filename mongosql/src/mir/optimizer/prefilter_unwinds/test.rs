@@ -5,7 +5,7 @@ fn mir_reference(name: &str) -> mir::Expression {
         key: if name == "__bot__" {
             mir::binding_tuple::Key::bot(0)
         } else {
-            mir::binding_tuple::Key::named(name, 0)
+            mir::binding_tuple::Key::aliased(name, 0)
         },
     })
 }
