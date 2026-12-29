@@ -44,10 +44,10 @@ where
     }
 }
 
-#[derive(PartialEq, Eq, PartialOrd, Ord, Debug, Clone, Hash)]
 /// The name component of a [`Key`]. The variant order matters: `Key` derives
 /// `Ord`, and `BindingTuple` is a `BTreeMap<Key, _>`, so reordering variants
 /// changes the order of keys in generated `$project` stages.
+#[derive(PartialEq, Eq, PartialOrd, Ord, Debug, Clone, Hash)]
 pub enum DatasourceName {
     /// The anonymous datasource for bare expressions, e.g. `SELECT 1 + 1`.
     Bottom,
