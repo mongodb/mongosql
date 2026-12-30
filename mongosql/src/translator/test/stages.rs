@@ -66,7 +66,7 @@ mod project {
             is_add_fields: false,
             source: util::mir_collection("test_db", "foo"),
             expression: BindingTuple(map! {
-                Key::bot(0) => mir::Expression::Reference(("foo", 0u16).into()),
+                Key::bot(0) => mir::Expression::Reference(Key::collection("foo", 0u16).into()),
                 Key::aliased("bar", 0u16) => mir::Expression::Literal(mir::LiteralValue::Integer(1)),
             }),
             cache: mir::schema::SchemaCache::new(),
@@ -86,7 +86,7 @@ mod project {
             is_add_fields: true,
             source: util::mir_collection("test_db", "foo"),
             expression: BindingTuple(map! {
-                Key::bot(0) => mir::Expression::Reference(("foo", 0u16).into()),
+                Key::bot(0) => mir::Expression::Reference(Key::collection("foo", 0u16).into()),
                 Key::aliased("bar", 0u16) => mir::Expression::Literal(mir::LiteralValue::Integer(1)),
             }),
             cache: mir::schema::SchemaCache::new(),
@@ -128,7 +128,7 @@ mod project {
             is_add_fields: false,
             source: util::mir_collection("test_db", "$foo.bar"),
             expression: BindingTuple(map! {
-                Key::aliased("$foo.bar", 0u16) => mir::Expression::Reference(("$foo.bar", 0u16).into()),
+                Key::aliased("$foo.bar", 0u16) => mir::Expression::Reference(Key::collection("$foo.bar", 0u16).into()),
                 Key::aliased("_foo_bar", 0u16) => mir::Expression::Literal(mir::LiteralValue::Integer(1)),
             }),
             cache: mir::schema::SchemaCache::new(),
@@ -151,7 +151,7 @@ mod project {
             is_add_fields: false,
             source: util::mir_collection("test_db", "foo"),
             expression: BindingTuple(map! {
-                Key::bot(0) => mir::Expression::Reference(("foo", 0u16).into()),
+                Key::bot(0) => mir::Expression::Reference(Key::collection("foo", 0u16).into()),
                 Key::aliased("__bot", 0u16) => mir::Expression::Literal(mir::LiteralValue::Integer(2)),
                 Key::aliased("_bot", 0u16) => mir::Expression::Literal(mir::LiteralValue::Integer(1)),
                 Key::aliased("____bot", 0u16) => mir::Expression::Literal(mir::LiteralValue::Integer(4)),
@@ -229,7 +229,7 @@ mod group {
             keys: vec![mir::OptionallyAliasedExpr::Aliased(mir::AliasedExpr {
                 alias: "x_key".into(),
                 expr: mir::Expression::Reference(mir::ReferenceExpr {
-                    key: Key::aliased("foo", 0u16),
+                    key: Key::collection("foo", 0u16),
                 })
             }),],
             aggregations: vec![
@@ -287,7 +287,7 @@ mod group {
             keys: vec![mir::OptionallyAliasedExpr::Aliased(mir::AliasedExpr {
                 alias: "x_key".into(),
                 expr: mir::Expression::Reference(mir::ReferenceExpr {
-                    key: Key::aliased("foo", 0u16),
+                    key: Key::collection("foo", 0u16),
                 })
             }),],
             aggregations: vec![
@@ -297,7 +297,7 @@ mod group {
                         function: mir::AggregationFunction::Max,
                         distinct: true,
                         arg: mir::Expression::Reference(mir::ReferenceExpr {
-                            key: Key::aliased("foo", 0u16),
+                            key: Key::collection("foo", 0u16),
                         })
                         .into(),
                         arg_is_possibly_doc: Satisfaction::Not,
@@ -309,7 +309,7 @@ mod group {
                         function: mir::AggregationFunction::Min,
                         distinct: false,
                         arg: mir::Expression::Reference(mir::ReferenceExpr {
-                            key: Key::aliased("foo", 0u16),
+                            key: Key::collection("foo", 0u16),
                         })
                         .into(),
                         arg_is_possibly_doc: Satisfaction::Not,
@@ -426,7 +426,7 @@ mod group {
             source: util::mir_collection("test_db", "foo"),
             keys: vec![mir::OptionallyAliasedExpr::Unaliased(
                 mir::Expression::Reference(mir::ReferenceExpr {
-                    key: Key::aliased("foo", 0u16),
+                    key: Key::collection("foo", 0u16),
                 })
             ),],
             aggregations: vec![],
@@ -532,7 +532,7 @@ mod sort {
             is_add_fields: false,
                 source: util::mir_collection("test_db", "foo"),
                 expression: BindingTuple(map! {
-                    Key::bot(0) => mir::Expression::Reference(("foo", 0u16).into()),
+                    Key::bot(0) => mir::Expression::Reference(Key::collection("foo", 0u16).into()),
                     Key::aliased("bar", 0u16) => mir::Expression::Literal(mir::LiteralValue::Integer(1)),
                     Key::aliased("baz", 0u16) => mir::Expression::Literal(mir::LiteralValue::Integer(2)),
                 }),
@@ -614,6 +614,38 @@ mod collection {
             cache: mir::schema::SchemaCache::new(),
         })
     );
+
+    // A Collection registers $$ROOT under a Collection key, never under an alias with the same name.
+    #[test]
+    fn collection_registers_root_under_collection_key() {
+        use crate::{
+            mapping_registry::{MqlMappingRegistryValue, MqlReferenceType},
+            mir, options, translator,
+            util::ROOT_NAME,
+        };
+        use mongosql_datastructures::binding_tuple::Key;
+
+        let mut translator = translator::MqlTranslator::new(options::SqlOptions::default());
+        translator
+            .translate_stage(mir::Stage::Collection(mir::Collection {
+                db: "test_db".into(),
+                collection: "foo".into(),
+                cache: mir::schema::SchemaCache::new(),
+            }))
+            .unwrap();
+
+        assert_eq!(
+            Some(&MqlMappingRegistryValue::new(
+                ROOT_NAME.to_string(),
+                MqlReferenceType::Variable
+            )),
+            translator.mapping_registry.get(&Key::collection("foo", 0)),
+        );
+        assert_eq!(
+            None,
+            translator.mapping_registry.get(&Key::aliased("foo", 0))
+        );
+    }
 }
 
 mod array {
@@ -736,8 +768,8 @@ mod join {
                 mir::ScalarFunctionApplication::new(
                     mir::ScalarFunction::Eq,
                     vec![
-                        mir::Expression::Reference(("foo", 0u16).into()),
-                        mir::Expression::Reference(("bar", 0u16).into())
+                        mir::Expression::Reference(Key::collection("foo", 0u16).into()),
+                        mir::Expression::Reference(Key::collection("bar", 0u16).into())
                     ],
                 )
             )),
@@ -1075,7 +1107,7 @@ mod derived {
                 is_add_fields: false,
                 source: util::mir_collection("test_db", "foo"),
                 expression: BindingTuple(map! {
-                    Key::bot(0) => mir::Expression::Reference(("foo", 1u16).into()),
+                    Key::bot(0) => mir::Expression::Reference(Key::collection("foo", 1u16).into()),
                     Key::aliased("bar", 0u16) => mir::Expression::Literal(mir::LiteralValue::Integer(1)),
                 }),
                 cache: mir::schema::SchemaCache::new(),
@@ -1107,7 +1139,7 @@ mod derived {
                         source: util::mir_collection("foo", "bar"),
                         expression: BindingTuple(map! {
                             Key::bot(1) => mir::Expression::Reference(mir::ReferenceExpr {
-                                key: Key::aliased("bar", 2u16),
+                                key: Key::collection("bar", 2u16),
                             }),
                             Key::aliased("d2", 0u16) => mir::Expression::Literal(mir::LiteralValue::Integer(1)),
                         }),
@@ -1142,7 +1174,7 @@ mod unwind {
         })),
         input = mir::Stage::Unwind(mir::Unwind {
             source: util::mir_collection("test_db", "foo"),
-            path: util::mir_field_path("foo", vec!["bar"]),
+            path: util::mir_collection_field_path("foo", vec!["bar"]),
             index: None,
             outer: false,
             cache: mir::schema::SchemaCache::new(),
@@ -1160,7 +1192,7 @@ mod unwind {
         })),
         input = mir::Stage::Unwind(mir::Unwind {
             source: util::mir_collection("test_db", "foo"),
-            path: util::mir_field_path("foo", vec!["bar"]),
+            path: util::mir_collection_field_path("foo", vec!["bar"]),
             index: None,
             outer: true,
             cache: mir::schema::SchemaCache::new(),
@@ -1177,7 +1209,7 @@ mod unwind {
         })),
         input = mir::Stage::Unwind(mir::Unwind {
             source: util::mir_collection("test_db", "foo"),
-            path: util::mir_field_path("foo", vec!["bar"]),
+            path: util::mir_collection_field_path("foo", vec!["bar"]),
             index: Some("i".into()),
             outer: true,
             cache: mir::schema::SchemaCache::new(),
@@ -1215,7 +1247,7 @@ mod unwind {
             source: Box::new(mir::Stage::Filter(mir::Filter {
                 source: Box::new(mir::Stage::Unwind(mir::Unwind {
                     source: util::mir_collection("test_db", "foo"),
-                    path: util::mir_field_path("foo", vec!["arr"]),
+                    path: util::mir_collection_field_path("foo", vec!["arr"]),
                     index: Some("idx".into()),
                     outer: false,
                     cache: mir::schema::SchemaCache::new(),
@@ -1224,7 +1256,7 @@ mod unwind {
                 condition: mir::Expression::ScalarFunction(mir::ScalarFunctionApplication {
                     function: mir::ScalarFunction::Gt,
                     args: vec![
-                        *util::mir_field_access("foo", "arr", true),
+                        *util::mir_collection_field_access("foo", "arr", true),
                         mir::Expression::Literal(mir::LiteralValue::Integer(0)),
                     ],
                     is_nullable: true,
@@ -1234,8 +1266,8 @@ mod unwind {
             expression: BindingTuple(map! {
                 Key::bot(0) => mir::Expression::Document(mir::DocumentExpr {
                     document: unchecked_unique_linked_hash_map! {
-                        "arr".into() => *util::mir_field_access("foo", "arr", true),
-                        "idx".into() => *util::mir_field_access("foo", "idx", true),
+                        "arr".into() => *util::mir_collection_field_access("foo", "arr", true),
+                        "idx".into() => *util::mir_collection_field_access("foo", "idx", true),
                     },
                 }),
             }),
@@ -1321,7 +1353,7 @@ mod translate_plan {
             is_add_fields: false,
             source: util::mir_collection("test_db", "foo"),
             expression: BindingTuple(map! {
-                Key::bot(0) => mir::Expression::Reference(("foo", 0u16).into()),
+                Key::bot(0) => mir::Expression::Reference(Key::collection("foo", 0u16).into()),
                 Key::aliased("__bot", 0u16) => mir::Expression::Literal(mir::LiteralValue::Integer(2)),
                 Key::aliased("_bot", 0u16) => mir::Expression::Literal(mir::LiteralValue::Integer(1)),
                 Key::aliased("____bot", 0u16) => mir::Expression::Literal(mir::LiteralValue::Integer(4)),

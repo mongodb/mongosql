@@ -8,7 +8,7 @@ use crate::{
     },
     schema::{ANY_DOCUMENT, Satisfaction, Schema},
     set, test_schema,
-    util::{mir_collection, mir_field_access, mir_field_access_multi_part},
+    util::{mir_collection, mir_collection_field_access, mir_collection_field_access_multi_part},
 };
 use agg_ast::definitions::Namespace;
 use mongosql_datastructures::binding_tuple::Key;
@@ -183,7 +183,7 @@ test_schema!(
     multipart_non_aliased_field_access_mapped_to_reference,
     expected = Ok(ResultSet {
         schema_env: map! {
-            ("foo", 0u16).into() => Schema::Document(Document {
+            Key::collection("foo", 0u16) => Schema::Document(Document {
                 keys: map! {
                     "a".into() => Schema::Document(Document {
                         keys: map! {
@@ -205,7 +205,7 @@ test_schema!(
     input = Stage::Group(Group {
         source: mir_collection("test", "foo"),
         keys: vec![OptionallyAliasedExpr::Unaliased(
-            *mir_field_access_multi_part("foo", vec!["a", "b"], false)
+            *mir_collection_field_access_multi_part("foo", vec!["a", "b"], false)
         )],
         aggregations: vec![],
         cache: SchemaCache::new(),
@@ -234,7 +234,7 @@ test_schema!(
     multiple_multipart_and_single_part_non_aliased_field_access_mapped_to_references,
     expected = Ok(ResultSet {
         schema_env: map! {
-            ("foo", 0u16).into() => Schema::Document(Document {
+            Key::collection("foo", 0u16) => Schema::Document(Document {
                 keys: map! {
                     "a".into() => Schema::Document(Document {
                         keys: map! {
@@ -266,22 +266,22 @@ test_schema!(
     input = Stage::Group(Group {
         source: mir_collection("test", "foo"),
         keys: vec![
-            OptionallyAliasedExpr::Unaliased(*mir_field_access_multi_part(
+            OptionallyAliasedExpr::Unaliased(*mir_collection_field_access_multi_part(
                 "foo",
                 vec!["a", "b"],
                 false
             )),
-            OptionallyAliasedExpr::Unaliased(*mir_field_access_multi_part(
+            OptionallyAliasedExpr::Unaliased(*mir_collection_field_access_multi_part(
                 "foo",
                 vec!["a", "c"],
                 false
             )),
-            OptionallyAliasedExpr::Unaliased(*mir_field_access_multi_part(
+            OptionallyAliasedExpr::Unaliased(*mir_collection_field_access_multi_part(
                 "foo",
                 vec!["x", "y"],
                 false
             )),
-            OptionallyAliasedExpr::Unaliased(*mir_field_access("foo", "single", false)),
+            OptionallyAliasedExpr::Unaliased(*mir_collection_field_access("foo", "single", false)),
         ],
         aggregations: vec![],
         cache: SchemaCache::new(),

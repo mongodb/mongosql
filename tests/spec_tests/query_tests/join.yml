@@ -305,3 +305,45 @@ tests:
     query: "SELECT * FROM bar LEFT JOIN bar2 ON bar._id = bar2._id AND bar2.baz = 63 WHERE bar2.baz IS INT"
     result:
       - { "bar": {"_id": 0, "foo": 1}, "bar2": {"_id": 0, "foo": 42, "baz": 63}}
+
+  # In the following tests, the alias of one side is the name of the collection being joined on the other side. The join
+  # keys are nullable so that the joins translate to correlated $lookups.
+  - description: left self join where only the right side is aliased
+    current_db: spec_query_join
+    query: "SELECT children._id AS l_id, c._id AS r_id FROM children LEFT JOIN children AS c ON children.nullable_field = c.nullable_field"
+    result:
+      - { "": { "l_id": 1, "r_id": 1 } }
+      - { "": { "l_id": 2 } }
+      - { "": { "l_id": 3, "r_id": 3 } }
+
+  - description: cross self join filtered in WHERE where only the right side is aliased
+    current_db: spec_query_join
+    query: "SELECT children._id AS l_id, c._id AS r_id FROM children CROSS JOIN children AS c WHERE children.nullable_field = c.nullable_field"
+    result:
+      - { "": { "l_id": 1, "r_id": 1 } }
+      - { "": { "l_id": 3, "r_id": 3 } }
+
+  - description: left join where the left alias is the name of the right collection
+    current_db: spec_query_join
+    query: "SELECT parents._id AS l_id, p._id AS r_id FROM children AS parents LEFT JOIN parents AS p ON parents.nullable_field = p.nullable_field"
+    result:
+      - { "": { "l_id": 1, "r_id": 1 } }
+      - { "": { "l_id": 2 } }
+      - { "": { "l_id": 3 } }
+
+  - description: inner self join where only the right side is aliased
+    current_db: spec_query_join
+    query: "SELECT children._id AS l_id, c._id AS r_id FROM children INNER JOIN children AS c ON children.nullable_field = c.nullable_field"
+    result:
+      - { "": { "l_id": 1, "r_id": 1 } }
+      - { "": { "l_id": 3, "r_id": 3 } }
+
+  # If the left alias collided with the right collection, both predicates would compare a field to itself and
+  # every left row would match every right row.
+  - description: left self join with a compound ON condition where only the right side is aliased
+    current_db: spec_query_join
+    query: "SELECT children._id AS l_id, c._id AS r_id FROM children LEFT JOIN children AS c ON children.nullable_field = c.nullable_field AND children._id <= c._id"
+    result:
+      - { "": { "l_id": 1, "r_id": 1 } }
+      - { "": { "l_id": 2 } }
+      - { "": { "l_id": 3, "r_id": 3 } }

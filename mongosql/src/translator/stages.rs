@@ -10,7 +10,7 @@ use mongosql_datastructures::{
     binding_tuple::DatasourceName, unique_linked_hash_map,
     unique_linked_hash_map::UniqueLinkedHashMap,
 };
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 impl MqlTranslator {
     pub(crate) fn translate_stage(&mut self, mir_stage: mir::Stage) -> Result<air::Stage> {
@@ -145,9 +145,18 @@ impl MqlTranslator {
         // These will be all aliased group keys and all the aggregations.
         let mut bot_body = UniqueLinkedHashMap::new();
 
+        // key_datasources records the Key behind each Datasource in specifications, so the registry
+        // entry keeps the same variant (Collection when the Group sits directly on a Collection).
+        let mut key_datasources = BTreeMap::new();
+
         // map the group key aliases and translate the expressions. Unliased keys will be Projected
         // straight into the specifications
-        let keys = self.translate_group_keys(mir_group.keys, &mut specifications, &mut bot_body)?;
+        let keys = self.translate_group_keys(
+            mir_group.keys,
+            &mut specifications,
+            &mut bot_body,
+            &mut key_datasources,
+        )?;
 
         // map the group aggregation aliases and translate the expresisons.
         let aggregations =
@@ -157,10 +166,10 @@ impl MqlTranslator {
         // GROUP BY.
         self.mapping_registry = MqlMappingRegistry::new();
 
-        for key in specifications.keys() {
+        for (name, datasource_key) in key_datasources {
             self.mapping_registry.insert(
-                Key::aliased(key, self.scope_level),
-                MqlMappingRegistryValue::new(key.clone(), MqlReferenceType::FieldRef),
+                datasource_key,
+                MqlMappingRegistryValue::new(name, MqlReferenceType::FieldRef),
             );
         }
         // bot_body will only be empty if all Group keys are references and there are not
@@ -236,7 +245,7 @@ impl MqlTranslator {
 
     fn translate_collection(&mut self, mir_collection: mir::Collection) -> Result<air::Stage> {
         self.mapping_registry.insert(
-            Key::aliased(&mir_collection.collection, self.scope_level),
+            Key::collection(&mir_collection.collection, self.scope_level),
             MqlMappingRegistryValue::new(ROOT_NAME.to_string(), MqlReferenceType::Variable),
         );
 
@@ -492,6 +501,7 @@ impl MqlTranslator {
         keys: Vec<mir::OptionallyAliasedExpr>,
         specifications: &mut UniqueLinkedHashMap<String, air::ProjectItem>,
         bot_body: &mut UniqueLinkedHashMap<String, air::Expression>,
+        key_datasources: &mut BTreeMap<String, Key>,
     ) -> Result<Vec<air::NameExprPair>> {
         let unique_aliases = keys
             .iter()
@@ -528,7 +538,7 @@ impl MqlTranslator {
                         // original Key's name since that is what we actually want to
                         // project the group values under, not the internal Variable name.
                         MqlReferenceType::Variable => match &og_key.datasource {
-                            DatasourceName::Aliased(n) => n.clone(),
+                            DatasourceName::Aliased(n) | DatasourceName::Collection(n) => n.clone(),
                             // Cannot have Bottom mapped to a Variable in this context.
                             DatasourceName::Bottom => return Err(Error::InvalidGroupKey),
                         },
@@ -541,10 +551,13 @@ impl MqlTranslator {
                         }
                         // We have nothing under this Datasource, so we need to create a new
                         // Document with one key/value pair.
-                        None => specifications.insert(
-                            datasource_name.clone(),
-                            air::ProjectItem::Assignment(air::Expression::Document(unique_linked_hash_map! {field.clone() => make_key_ref(unique_name.clone())})),
-                        )?,
+                        None => {
+                            specifications.insert(
+                                datasource_name.clone(),
+                                air::ProjectItem::Assignment(air::Expression::Document(unique_linked_hash_map! {field.clone() => make_key_ref(unique_name.clone())})),
+                            )?;
+                            key_datasources.insert(datasource_name.clone(), og_key.clone());
+                        }
                         // We only generate Project fields where the values are Documents because the keys of
                         // the Project are Datasources. If the following case is hit, it is a bug in
                         // the code.

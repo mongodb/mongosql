@@ -818,7 +818,9 @@ impl<'a> Algebrizer<'a> {
                 let mut expr_map: BindingTuple<mir::Expression> = BindingTuple::new();
                 expr_map.insert(
                     (alias, self.scope_level).into(),
-                    mir::Expression::Reference((c.collection, self.scope_level).into()),
+                    mir::Expression::Reference(
+                        Key::collection(&c.collection, self.scope_level).into(),
+                    ),
                 );
                 mir::Stage::Project(mir::Project {
                     source: Box::new(src),
@@ -1331,7 +1333,19 @@ impl<'a> Algebrizer<'a> {
             mir::Stage::Project(ref p) => p
                 .expression
                 .iter()
-                .map(|(k, e)| (k.clone(), e.clone()))
+                .map(|(k, e)| {
+                    let e = match e {
+                        // For SELECT *, this Project is the datasource itself. A Collection key is
+                        // not in scope above it, so refer to the alias it was projected under.
+                        Expression::Reference(r)
+                            if matches!(r.key.datasource, DatasourceName::Collection(_)) =>
+                        {
+                            Expression::Reference(k.clone().into())
+                        }
+                        e => e.clone(),
+                    };
+                    (k.clone(), e)
+                })
                 .collect(),
             // We only reach this case when we have SELECT *, so we can just return
             // algebrize_order_by

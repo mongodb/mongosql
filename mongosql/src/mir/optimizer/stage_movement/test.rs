@@ -113,12 +113,12 @@ fn nation_names_match_condition() -> crate::mir::MatchQuery {
         LiteralValue, MatchLanguageComparison, MatchLanguageComparisonOp, MatchLanguageLogical,
         MatchLanguageLogicalOp, MatchQuery, schema::SchemaCache,
     };
-    use crate::util::mir_field_path;
+    use crate::util::mir_collection_field_path;
 
     let name_eq = |alias: &str, value: &str| {
         MatchQuery::Comparison(MatchLanguageComparison {
             function: MatchLanguageComparisonOp::Eq,
-            input: Some(mir_field_path(alias, vec!["n_name"])),
+            input: Some(mir_collection_field_path(alias, vec!["n_name"])),
             arg: LiteralValue::String(value.to_string()),
             cache: SchemaCache::new(),
         })
@@ -168,7 +168,9 @@ macro_rules! test_move_stage {
                 schema::SchemaEnvironment,
                 set, unchecked_unique_linked_hash_map,
                 util::{
-                    mir_collection, mir_field_access, mir_field_access_multi_part, mir_field_path,
+                    mir_collection, mir_collection_field_access,
+                    mir_collection_field_access_multi_part, mir_collection_field_path,
+                    mir_field_access, mir_field_access_multi_part, mir_field_path,
                 },
             };
             #[allow(unused)]
@@ -959,8 +961,8 @@ test_move_stage!(
         condition: Some(Expression::ScalarFunction(mir::ScalarFunctionApplication {
             function: mir::ScalarFunction::Lt,
             args: vec![
-                mir::Expression::Reference(Key::aliased("bar", 0u16).into()),
-                mir::Expression::Reference(Key::aliased("bar2", 0u16).into()),
+                mir::Expression::Reference(Key::collection("bar", 0u16).into()),
+                mir::Expression::Reference(Key::collection("bar2", 0u16).into()),
             ],
             is_nullable: true,
         })),
@@ -980,8 +982,8 @@ test_move_stage!(
         condition: Expression::ScalarFunction(mir::ScalarFunctionApplication::new(
             mir::ScalarFunction::Lt,
             vec![
-                mir::Expression::Reference(Key::aliased("bar", 0u16).into()),
-                mir::Expression::Reference(Key::aliased("bar2", 0u16).into()),
+                mir::Expression::Reference(Key::collection("bar", 0u16).into()),
+                mir::Expression::Reference(Key::collection("bar2", 0u16).into()),
             ],
         )),
         cache: SchemaCache::new(),
@@ -1002,8 +1004,8 @@ test_move_stage_no_op!(
         condition: Expression::ScalarFunction(mir::ScalarFunctionApplication::new(
             mir::ScalarFunction::Lt,
             vec![
-                mir::Expression::Reference(Key::aliased("bar", 0u16).into()),
-                mir::Expression::Reference(Key::aliased("bar2", 0u16).into()),
+                mir::Expression::Reference(Key::collection("bar", 0u16).into()),
+                mir::Expression::Reference(Key::collection("bar2", 0u16).into()),
             ],
         )),
         cache: SchemaCache::new(),
@@ -1018,8 +1020,8 @@ test_move_stage!(
             condition: Expression::ScalarFunction(mir::ScalarFunctionApplication {
                 function: mir::ScalarFunction::Lt,
                 args: vec![
-                    mir::Expression::Reference(Key::aliased("bar", 0u16).into()),
-                    mir::Expression::Reference(Key::aliased("bar", 0u16).into()),
+                    mir::Expression::Reference(Key::collection("bar", 0u16).into()),
+                    mir::Expression::Reference(Key::collection("bar", 0u16).into()),
                 ],
                 is_nullable: true,
             }),
@@ -1044,8 +1046,8 @@ test_move_stage!(
         condition: Expression::ScalarFunction(mir::ScalarFunctionApplication::new(
             mir::ScalarFunction::Lt,
             vec![
-                mir::Expression::Reference(Key::aliased("bar", 0u16).into()),
-                mir::Expression::Reference(Key::aliased("bar", 0u16).into()),
+                mir::Expression::Reference(Key::collection("bar", 0u16).into()),
+                mir::Expression::Reference(Key::collection("bar", 0u16).into()),
             ],
         )),
         cache: SchemaCache::new(),
@@ -1064,8 +1066,8 @@ test_move_stage!(
                 Expression::ScalarFunction(mir::ScalarFunctionApplication {
                     function: mir::ScalarFunction::Lt,
                     args: vec![
-                        mir::Expression::Reference(Key::aliased("bar", 0u16).into()),
-                        mir::Expression::Reference(Key::aliased("bar2", 0u16).into()),
+                        mir::Expression::Reference(Key::collection("bar", 0u16).into()),
+                        mir::Expression::Reference(Key::collection("bar2", 0u16).into()),
                     ],
                     is_nullable: false,
                 })
@@ -1088,8 +1090,8 @@ test_move_stage!(
         condition: Expression::ScalarFunction(mir::ScalarFunctionApplication {
             function: mir::ScalarFunction::Lt,
             args: vec![
-                mir::Expression::Reference(Key::aliased("bar", 0u16).into()),
-                mir::Expression::Reference(Key::aliased("bar2", 0u16).into()),
+                mir::Expression::Reference(Key::collection("bar", 0u16).into()),
+                mir::Expression::Reference(Key::collection("bar2", 0u16).into()),
             ],
             is_nullable: false,
         }),
@@ -1490,7 +1492,7 @@ test_move_stage!(
             condition: Expression::ScalarFunction(mir::ScalarFunctionApplication::new(
                 mir::ScalarFunction::Eq,
                 vec![
-                    mir::Expression::Reference(Key::aliased("bar", 0u16).into()),
+                    mir::Expression::Reference(Key::collection("bar", 0u16).into()),
                     mir::Expression::Literal(mir::LiteralValue::Integer(42)),
                 ],
             )),
@@ -1501,8 +1503,8 @@ test_move_stage!(
         condition: Some(Expression::ScalarFunction(mir::ScalarFunctionApplication {
             function: mir::ScalarFunction::Lt,
             args: vec![
-                mir::Expression::Reference(Key::aliased("bar", 0u16).into()),
-                mir::Expression::Reference(Key::aliased("bar2", 0u16).into()),
+                mir::Expression::Reference(Key::collection("bar", 0u16).into()),
+                mir::Expression::Reference(Key::collection("bar2", 0u16).into()),
             ],
             is_nullable: true
         })),
@@ -1521,14 +1523,14 @@ test_move_stage!(
             })
             .into(),
             condition: Expression::ScalarFunction(mir::ScalarFunctionApplication::new(mir::ScalarFunction::Lt,vec![
-                    mir::Expression::Reference(Key::aliased("bar", 0u16).into()),
-                    mir::Expression::Reference(Key::aliased("bar2", 0u16).into()),
+                    mir::Expression::Reference(Key::collection("bar", 0u16).into()),
+                    mir::Expression::Reference(Key::collection("bar2", 0u16).into()),
                 ],)),
             cache: SchemaCache::new(),
         })
         .into(),
         condition: Expression::ScalarFunction(mir::ScalarFunctionApplication::new(mir::ScalarFunction::Eq,vec![
-                mir::Expression::Reference(Key::aliased("bar", 0u16).into()),
+                mir::Expression::Reference(Key::collection("bar", 0u16).into()),
                 mir::Expression::Literal(mir::LiteralValue::Integer(42)),
             ],)),
         cache: SchemaCache::new(),
@@ -1544,15 +1546,15 @@ test_move_stage!(
             condition: Expression::ScalarFunction(ScalarFunctionApplication::new(
                 ScalarFunction::Gt,
                 vec![
-                    *mir_field_access("bar", "y", true),
+                    *mir_collection_field_access("bar", "y", true),
                     Expression::Literal(LiteralValue::Integer(0)),
                 ],
             )),
             cache: SchemaCache::new(),
         })),
         from: mir_collection("foo", "bar2"),
-        local_field: Box::new(mir_field_path("bar", vec!["date0"])),
-        foreign_field: Box::new(mir_field_path("bar2", vec!["date0"])),
+        local_field: Box::new(mir_collection_field_path("bar", vec!["date0"])),
+        foreign_field: Box::new(mir_collection_field_path("bar2", vec!["date0"])),
         cache: SchemaCache::new(),
     })),
     expected_changed = true,
@@ -1561,14 +1563,14 @@ test_move_stage!(
             join_type: JoinType::Inner,
             source: mir_collection("foo", "bar"),
             from: mir_collection("foo", "bar2"),
-            local_field: Box::new(mir_field_path("bar", vec!["date0"])),
-            foreign_field: Box::new(mir_field_path("bar2", vec!["date0"])),
+            local_field: Box::new(mir_collection_field_path("bar", vec!["date0"])),
+            foreign_field: Box::new(mir_collection_field_path("bar2", vec!["date0"])),
             cache: SchemaCache::new(),
         }))),
         condition: Expression::ScalarFunction(ScalarFunctionApplication::new(
             ScalarFunction::Gt,
             vec![
-                *mir_field_access("bar", "y", true),
+                *mir_collection_field_access("bar", "y", true),
                 Expression::Literal(LiteralValue::Integer(0)),
             ],
         )),
@@ -1583,14 +1585,14 @@ test_move_stage_no_op!(
             join_type: JoinType::Inner,
             source: mir_collection("foo", "bar"),
             from: mir_collection("foo", "bar2"),
-            local_field: Box::new(mir_field_path("bar", vec!["date0"])),
-            foreign_field: Box::new(mir_field_path("bar2", vec!["date0"])),
+            local_field: Box::new(mir_collection_field_path("bar", vec!["date0"])),
+            foreign_field: Box::new(mir_collection_field_path("bar2", vec!["date0"])),
             cache: SchemaCache::new(),
         }))),
         condition: Expression::ScalarFunction(ScalarFunctionApplication {
             function: ScalarFunction::Gt,
             args: vec![
-                *mir_field_access_multi_part("bar2", vec!["x", "a", "b"], false),
+                *mir_collection_field_access_multi_part("bar2", vec!["x", "a", "b"], false),
                 Expression::Literal(LiteralValue::Integer(0)),
             ],
             is_nullable: true,
@@ -1608,7 +1610,7 @@ test_move_stage!(
                 source: mir_collection("foo", "bar"),
                 condition: MatchQuery::Comparison(MatchLanguageComparison {
                     function: MatchLanguageComparisonOp::Eq,
-                    input: Some(mir_field_path("bar", vec!["y"])),
+                    input: Some(mir_collection_field_path("bar", vec!["y"])),
                     arg: LiteralValue::Integer(43),
                     cache: SchemaCache::new(),
                 }),
@@ -1616,8 +1618,8 @@ test_move_stage!(
             }
         )))),
         from: mir_collection("foo", "bar2"),
-        local_field: Box::new(mir_field_path("bar", vec!["date0"])),
-        foreign_field: Box::new(mir_field_path("bar2", vec!["date0"])),
+        local_field: Box::new(mir_collection_field_path("bar", vec!["date0"])),
+        foreign_field: Box::new(mir_collection_field_path("bar2", vec!["date0"])),
         cache: SchemaCache::new(),
     })),
     expected_changed = true,
@@ -1626,13 +1628,13 @@ test_move_stage!(
             join_type: JoinType::Inner,
             source: mir_collection("foo", "bar"),
             from: mir_collection("foo", "bar2"),
-            local_field: Box::new(mir_field_path("bar", vec!["date0"])),
-            foreign_field: Box::new(mir_field_path("bar2", vec!["date0"])),
+            local_field: Box::new(mir_collection_field_path("bar", vec!["date0"])),
+            foreign_field: Box::new(mir_collection_field_path("bar2", vec!["date0"])),
             cache: SchemaCache::new(),
         }))),
         condition: MatchQuery::Comparison(MatchLanguageComparison {
             function: MatchLanguageComparisonOp::Eq,
-            input: Some(mir_field_path("bar", vec!["y"])),
+            input: Some(mir_collection_field_path("bar", vec!["y"])),
             arg: LiteralValue::Integer(43),
             cache: SchemaCache::new(),
         }),
@@ -1647,13 +1649,13 @@ test_move_stage_no_op!(
             join_type: JoinType::Inner,
             source: mir_collection("foo", "bar"),
             from: mir_collection("foo", "bar2"),
-            local_field: Box::new(mir_field_path("bar", vec!["date0"])),
-            foreign_field: Box::new(mir_field_path("bar2", vec!["date0"])),
+            local_field: Box::new(mir_collection_field_path("bar", vec!["date0"])),
+            foreign_field: Box::new(mir_collection_field_path("bar2", vec!["date0"])),
             cache: SchemaCache::new(),
         }))),
         condition: MatchQuery::Comparison(MatchLanguageComparison {
             function: MatchLanguageComparisonOp::Eq,
-            input: Some(mir_field_path("bar2", vec!["x", "a", "b"],)),
+            input: Some(mir_collection_field_path("bar2", vec!["x", "a", "b"],)),
             arg: LiteralValue::Double(2.4),
             cache: SchemaCache::new(),
         }),
@@ -1667,12 +1669,15 @@ test_move_stage!(
         join_type: JoinType::Inner,
         source: Box::new(Stage::Sort(Sort {
             source: mir_collection("foo", "bar"),
-            specs: vec![SortSpecification::Asc(mir_field_path("bar", vec!["y"]))],
+            specs: vec![SortSpecification::Asc(mir_collection_field_path(
+                "bar",
+                vec!["y"]
+            ))],
             cache: SchemaCache::new(),
         })),
         from: mir_collection("foo", "bar2"),
-        local_field: Box::new(mir_field_path("bar", vec!["date0"])),
-        foreign_field: Box::new(mir_field_path("bar2", vec!["date0"])),
+        local_field: Box::new(mir_collection_field_path("bar", vec!["date0"])),
+        foreign_field: Box::new(mir_collection_field_path("bar2", vec!["date0"])),
         cache: SchemaCache::new(),
     })),
     expected_changed = true,
@@ -1681,11 +1686,14 @@ test_move_stage!(
             join_type: JoinType::Inner,
             source: mir_collection("foo", "bar"),
             from: mir_collection("foo", "bar2"),
-            local_field: Box::new(mir_field_path("bar", vec!["date0"])),
-            foreign_field: Box::new(mir_field_path("bar2", vec!["date0"])),
+            local_field: Box::new(mir_collection_field_path("bar", vec!["date0"])),
+            foreign_field: Box::new(mir_collection_field_path("bar2", vec!["date0"])),
             cache: SchemaCache::new(),
         }))),
-        specs: vec![SortSpecification::Asc(mir_field_path("bar", vec!["y"]))],
+        specs: vec![SortSpecification::Asc(mir_collection_field_path(
+            "bar",
+            vec!["y"]
+        ))],
         cache: SchemaCache::new(),
     }),
 );
@@ -1697,11 +1705,11 @@ test_move_stage_no_op!(
             join_type: JoinType::Inner,
             source: mir_collection("foo", "bar"),
             from: mir_collection("foo", "bar2"),
-            local_field: Box::new(mir_field_path("bar", vec!["date0"])),
-            foreign_field: Box::new(mir_field_path("bar2", vec!["date0"])),
+            local_field: Box::new(mir_collection_field_path("bar", vec!["date0"])),
+            foreign_field: Box::new(mir_collection_field_path("bar2", vec!["date0"])),
             cache: SchemaCache::new(),
         }))),
-        specs: vec![SortSpecification::Asc(mir_field_path(
+        specs: vec![SortSpecification::Asc(mir_collection_field_path(
             "bar2",
             vec!["x", "a", "b"],
         ))],
@@ -1715,7 +1723,10 @@ test_move_stage!(
         join_type: JoinType::Inner,
         left: Box::new(Stage::Sort(Sort {
             source: mir_collection("foo", "bar"),
-            specs: vec![SortSpecification::Asc(mir_field_path("bar", vec!["y"]))],
+            specs: vec![SortSpecification::Asc(mir_collection_field_path(
+                "bar",
+                vec!["y"]
+            ))],
             cache: SchemaCache::new(),
         })),
         right: mir_collection("foo", "bar2"),
@@ -1731,7 +1742,10 @@ test_move_stage!(
             cache: SchemaCache::new(),
             condition: None,
         })),
-        specs: vec![SortSpecification::Asc(mir_field_path("bar", vec!["y"]))],
+        specs: vec![SortSpecification::Asc(mir_collection_field_path(
+            "bar",
+            vec!["y"]
+        ))],
         cache: SchemaCache::new(),
     }),
 );
@@ -1746,7 +1760,10 @@ test_move_stage_no_op!(
             cache: SchemaCache::new(),
             condition: None,
         })),
-        specs: vec![SortSpecification::Asc(mir_field_path("bar", vec!["y"]))],
+        specs: vec![SortSpecification::Asc(mir_collection_field_path(
+            "bar",
+            vec!["y"]
+        ))],
         cache: SchemaCache::new(),
     })
 );
@@ -1761,15 +1778,15 @@ test_move_stage_no_op!(
                 join_type: JoinType::Inner,
                 source: mir_collection("foo", "bar2"),
                 from: mir_collection("foo", "bar3"),
-                local_field: Box::new(mir_field_path("bar2", vec!["x", "a", "b"])),
-                foreign_field: Box::new(mir_field_path("bar3", vec!["d"])),
+                local_field: Box::new(mir_collection_field_path("bar2", vec!["x", "a", "b"])),
+                foreign_field: Box::new(mir_collection_field_path("bar3", vec!["d"])),
                 cache: SchemaCache::new(),
             }))),
             condition: Expression::ScalarFunction(ScalarFunctionApplication {
                 function: ScalarFunction::Eq,
                 args: vec![
-                    *mir_field_access_multi_part("bar2", vec!["x", "a", "b"], false),
-                    *mir_field_access("bar", "y", false),
+                    *mir_collection_field_access_multi_part("bar2", vec!["x", "a", "b"], false),
+                    *mir_collection_field_access("bar", "y", false),
                 ],
                 is_nullable: false,
             }),
@@ -1777,6 +1794,54 @@ test_move_stage_no_op!(
         })),
         cache: SchemaCache::new(),
     }))
+);
+
+// The LHS alias "bar" and the "bar" collection that "o" aliases are different datasources, so after
+// the Filter moves above the Project its two operands must still have different keys.
+test_move_stage!(
+    filter_keeps_lateral_join_lhs_distinct_from_collection_with_same_name,
+    expected = Stage::MqlIntrinsic(MqlStage::LateralJoin(LateralJoin {
+        join_type: JoinType::Left,
+        source: mir_project_collection(Some("foo"), "bar", None, None),
+        subquery: Box::new(Stage::Project(Project {
+            is_add_fields: false,
+            source: Box::new(Stage::Filter(Filter {
+                source: mir_collection("foo", "bar"),
+                condition: Expression::ScalarFunction(ScalarFunctionApplication {
+                    function: ScalarFunction::Eq,
+                    args: vec![
+                        *mir_field_access("bar", "y", true),
+                        *mir_collection_field_access("bar", "y", true),
+                    ],
+                    is_nullable: true,
+                }),
+                cache: SchemaCache::new(),
+            })),
+            expression: BindingTuple(map! {
+                Key::aliased("o", 0u16) => Expression::Reference(Key::collection("bar", 0u16).into()),
+            }),
+            cache: SchemaCache::new(),
+        })),
+        cache: SchemaCache::new(),
+    })),
+    expected_changed = true,
+    input = Stage::MqlIntrinsic(MqlStage::LateralJoin(LateralJoin {
+        join_type: JoinType::Left,
+        source: mir_project_collection(Some("foo"), "bar", None, None),
+        subquery: Box::new(Stage::Filter(Filter {
+            source: mir_project_collection(Some("foo"), "bar", Some("o"), None),
+            condition: Expression::ScalarFunction(ScalarFunctionApplication {
+                function: ScalarFunction::Eq,
+                args: vec![
+                    *mir_field_access("bar", "y", true),
+                    *mir_field_access("o", "y", true),
+                ],
+                is_nullable: true,
+            }),
+            cache: SchemaCache::new(),
+        })),
+        cache: SchemaCache::new(),
+    })),
 );
 
 test_move_stage!(
@@ -1788,7 +1853,7 @@ test_move_stage!(
             condition: Expression::ScalarFunction(ScalarFunctionApplication::new(
                 ScalarFunction::Gt,
                 vec![
-                    *mir_field_access("bar", "y", false),
+                    *mir_collection_field_access("bar", "y", false),
                     Expression::Literal(LiteralValue::Integer(0)),
                 ],
             )),
@@ -1808,7 +1873,7 @@ test_move_stage!(
         condition: Expression::ScalarFunction(ScalarFunctionApplication::new(
             ScalarFunction::Gt,
             vec![
-                *mir_field_access("bar", "y", false),
+                *mir_collection_field_access("bar", "y", false),
                 Expression::Literal(LiteralValue::Integer(0)),
             ],
         )),
@@ -1826,7 +1891,7 @@ test_move_stage!(
             condition: Expression::ScalarFunction(ScalarFunctionApplication::new(
                 ScalarFunction::Gt,
                 vec![
-                    *mir_field_access_multi_part("bar2", vec!["x", "a", "b"], false),
+                    *mir_collection_field_access_multi_part("bar2", vec!["x", "a", "b"], false),
                     Expression::Literal(LiteralValue::Integer(0)),
                 ],
             )),
@@ -1845,7 +1910,7 @@ test_move_stage!(
         condition: Expression::ScalarFunction(ScalarFunctionApplication::new(
             ScalarFunction::Gt,
             vec![
-                *mir_field_access_multi_part("bar2", vec!["x", "a", "b"], false),
+                *mir_collection_field_access_multi_part("bar2", vec!["x", "a", "b"], false),
                 Expression::Literal(LiteralValue::Integer(0)),
             ],
         )),
@@ -1863,8 +1928,8 @@ test_move_stage!(
             condition: Expression::ScalarFunction(ScalarFunctionApplication::new(
                 ScalarFunction::Gt,
                 vec![
-                    *mir_field_access_multi_part("bar2", vec!["x", "a", "b"], false),
-                    *mir_field_access("bar", "y", false),
+                    *mir_collection_field_access_multi_part("bar2", vec!["x", "a", "b"], false),
+                    *mir_collection_field_access("bar", "y", false),
                 ],
             )),
             cache: SchemaCache::new(),
@@ -1882,8 +1947,8 @@ test_move_stage!(
         condition: Expression::ScalarFunction(ScalarFunctionApplication::new(
             ScalarFunction::Gt,
             vec![
-                *mir_field_access_multi_part("bar2", vec!["x", "a", "b"], false),
-                *mir_field_access("bar", "y", false),
+                *mir_collection_field_access_multi_part("bar2", vec!["x", "a", "b"], false),
+                *mir_collection_field_access("bar", "y", false),
             ],
         )),
         cache: SchemaCache::new(),
@@ -1899,7 +1964,7 @@ test_move_stage!(
                 source: mir_collection("foo", "bar"),
                 condition: MatchQuery::Comparison(MatchLanguageComparison {
                     function: MatchLanguageComparisonOp::Eq,
-                    input: Some(mir_field_path("bar", vec!["y"])),
+                    input: Some(mir_collection_field_path("bar", vec!["y"])),
                     arg: LiteralValue::Integer(43),
                     cache: SchemaCache::new(),
                 }),
@@ -1919,7 +1984,7 @@ test_move_stage!(
         }))),
         condition: MatchQuery::Comparison(MatchLanguageComparison {
             function: MatchLanguageComparisonOp::Eq,
-            input: Some(mir_field_path("bar", vec!["y"])),
+            input: Some(mir_collection_field_path("bar", vec!["y"])),
             arg: LiteralValue::Integer(43),
             cache: SchemaCache::new(),
         }),
@@ -1937,7 +2002,7 @@ test_move_stage!(
                 source: mir_collection("foo", "bar2"),
                 condition: MatchQuery::Comparison(MatchLanguageComparison {
                     function: MatchLanguageComparisonOp::Eq,
-                    input: Some(mir_field_path("bar2", vec!["x", "a", "b"])),
+                    input: Some(mir_collection_field_path("bar2", vec!["x", "a", "b"])),
                     arg: LiteralValue::Integer(101),
                     cache: SchemaCache::new(),
                 }),
@@ -1956,7 +2021,7 @@ test_move_stage!(
         }))),
         condition: MatchQuery::Comparison(MatchLanguageComparison {
             function: MatchLanguageComparisonOp::Eq,
-            input: Some(mir_field_path("bar2", vec!["x", "a", "b"])),
+            input: Some(mir_collection_field_path("bar2", vec!["x", "a", "b"])),
             arg: LiteralValue::Integer(101),
             cache: SchemaCache::new(),
         }),
@@ -1978,13 +2043,13 @@ test_move_stage_no_op!(
             args: vec![
                 MatchQuery::Comparison(MatchLanguageComparison {
                     function: MatchLanguageComparisonOp::Gt,
-                    input: Some(mir_field_path("bar2", vec!["x", "a", "b"])),
+                    input: Some(mir_collection_field_path("bar2", vec!["x", "a", "b"])),
                     arg: LiteralValue::Integer(24),
                     cache: SchemaCache::new(),
                 }),
                 MatchQuery::Comparison(MatchLanguageComparison {
                     function: MatchLanguageComparisonOp::Gt,
-                    input: Some(mir_field_path("bar", vec!["y"])),
+                    input: Some(mir_collection_field_path("bar", vec!["y"])),
                     arg: LiteralValue::Integer(25),
                     cache: SchemaCache::new(),
                 }),
@@ -2025,7 +2090,7 @@ test_move_stage!(
             condition: Expression::ScalarFunction(ScalarFunctionApplication::new(
                 ScalarFunction::Gt,
                 vec![
-                    *mir_field_access("bar", "y", false),
+                    *mir_collection_field_access("bar", "y", false),
                     Expression::Literal(LiteralValue::Integer(0)),
                 ],
             )),
@@ -2045,7 +2110,7 @@ test_move_stage!(
         condition: Expression::ScalarFunction(ScalarFunctionApplication::new(
             ScalarFunction::Gt,
             vec![
-                *mir_field_access("bar", "y", false),
+                *mir_collection_field_access("bar", "y", false),
                 Expression::Literal(LiteralValue::Integer(0)),
             ],
         )),
@@ -2065,7 +2130,7 @@ test_move_stage!(
         condition: Expression::ScalarFunction(ScalarFunctionApplication::new(
             ScalarFunction::Gt,
             vec![
-                *mir_field_access_multi_part("bar2", vec!["x", "a", "b"], false),
+                *mir_collection_field_access_multi_part("bar2", vec!["x", "a", "b"], false),
                 Expression::Literal(LiteralValue::Integer(0)),
             ],
         )),
@@ -2082,7 +2147,7 @@ test_move_stage!(
         condition: Expression::ScalarFunction(ScalarFunctionApplication::new(
             ScalarFunction::Gt,
             vec![
-                *mir_field_access_multi_part("bar2", vec!["x", "a", "b"], false),
+                *mir_collection_field_access_multi_part("bar2", vec!["x", "a", "b"], false),
                 Expression::Literal(LiteralValue::Integer(0)),
             ],
         )),
@@ -2102,8 +2167,8 @@ test_move_stage!(
         condition: Expression::ScalarFunction(ScalarFunctionApplication::new(
             ScalarFunction::Gt,
             vec![
-                *mir_field_access_multi_part("bar2", vec!["x", "a", "b"], false),
-                *mir_field_access("bar", "y", false),
+                *mir_collection_field_access_multi_part("bar2", vec!["x", "a", "b"], false),
+                *mir_collection_field_access("bar", "y", false),
             ],
         )),
         cache: SchemaCache::new(),
@@ -2119,8 +2184,8 @@ test_move_stage!(
         condition: Expression::ScalarFunction(ScalarFunctionApplication::new(
             ScalarFunction::Gt,
             vec![
-                *mir_field_access_multi_part("bar2", vec!["x", "a", "b"], false),
-                *mir_field_access("bar", "y", false),
+                *mir_collection_field_access_multi_part("bar2", vec!["x", "a", "b"], false),
+                *mir_collection_field_access("bar", "y", false),
             ],
         )),
         cache: SchemaCache::new(),
@@ -2136,7 +2201,7 @@ test_move_stage!(
                 source: mir_collection("foo", "bar"),
                 condition: MatchQuery::Comparison(MatchLanguageComparison {
                     function: MatchLanguageComparisonOp::Eq,
-                    input: Some(mir_field_path("bar", vec!["y"])),
+                    input: Some(mir_collection_field_path("bar", vec!["y"])),
                     arg: LiteralValue::Integer(43),
                     cache: SchemaCache::new(),
                 }),
@@ -2156,7 +2221,7 @@ test_move_stage!(
         }))),
         condition: MatchQuery::Comparison(MatchLanguageComparison {
             function: MatchLanguageComparisonOp::Eq,
-            input: Some(mir_field_path("bar", vec!["y"])),
+            input: Some(mir_collection_field_path("bar", vec!["y"])),
             arg: LiteralValue::Integer(43),
             cache: SchemaCache::new(),
         }),
@@ -2175,7 +2240,7 @@ test_move_stage!(
         }))),
         condition: MatchQuery::Comparison(MatchLanguageComparison {
             function: MatchLanguageComparisonOp::Eq,
-            input: Some(mir_field_path("bar2", vec!["x", "a", "b"])),
+            input: Some(mir_collection_field_path("bar2", vec!["x", "a", "b"])),
             arg: LiteralValue::Integer(101),
             cache: SchemaCache::new(),
         }),
@@ -2191,7 +2256,7 @@ test_move_stage!(
         }))),
         condition: MatchQuery::Comparison(MatchLanguageComparison {
             function: MatchLanguageComparisonOp::Eq,
-            input: Some(mir_field_path("bar2", vec!["x", "a", "b"])),
+            input: Some(mir_collection_field_path("bar2", vec!["x", "a", "b"])),
             arg: LiteralValue::Integer(101),
             cache: SchemaCache::new(),
         }),
@@ -2213,13 +2278,13 @@ test_move_stage!(
             args: vec![
                 MatchQuery::Comparison(MatchLanguageComparison {
                     function: MatchLanguageComparisonOp::Gt,
-                    input: Some(mir_field_path("bar2", vec!["x", "a", "b"])),
+                    input: Some(mir_collection_field_path("bar2", vec!["x", "a", "b"])),
                     arg: LiteralValue::Integer(24),
                     cache: SchemaCache::new(),
                 }),
                 MatchQuery::Comparison(MatchLanguageComparison {
                     function: MatchLanguageComparisonOp::Gt,
-                    input: Some(mir_field_path("bar", vec!["y"])),
+                    input: Some(mir_collection_field_path("bar", vec!["y"])),
                     arg: LiteralValue::Integer(25),
                     cache: SchemaCache::new(),
                 }),
@@ -2241,13 +2306,13 @@ test_move_stage!(
             args: vec![
                 MatchQuery::Comparison(MatchLanguageComparison {
                     function: MatchLanguageComparisonOp::Gt,
-                    input: Some(mir_field_path("bar2", vec!["x", "a", "b"])),
+                    input: Some(mir_collection_field_path("bar2", vec!["x", "a", "b"])),
                     arg: LiteralValue::Integer(24),
                     cache: SchemaCache::new(),
                 }),
                 MatchQuery::Comparison(MatchLanguageComparison {
                     function: MatchLanguageComparisonOp::Gt,
-                    input: Some(mir_field_path("bar", vec!["y"])),
+                    input: Some(mir_collection_field_path("bar", vec!["y"])),
                     arg: LiteralValue::Integer(25),
                     cache: SchemaCache::new(),
                 }),
@@ -2656,3 +2721,52 @@ test_move_stage_no_op!(
         cache: SchemaCache::new(),
     })
 );
+
+// A stage's cached schema names its source's datasources. After moving below an aliasing Project,
+// the stage sits on the bare Collection, so a stale cache would still name the alias.
+#[test]
+fn moved_stage_schema_is_recomputed_below_project() {
+    use crate::{
+        mir::{
+            Expression, Filter, LiteralValue, Project, ScalarFunction, ScalarFunctionApplication,
+            Stage,
+            binding_tuple::Key,
+            optimizer::stage_movement::StageMovementOptimizer,
+            schema::{CachedSchema, SchemaCache, SchemaCheckingMode, SchemaInferenceState},
+        },
+        schema::SchemaEnvironment,
+        util::{mir_field_access, mir_project_collection},
+    };
+
+    let input = Stage::Filter(Filter {
+        source: mir_project_collection(Some("foo"), "bar", Some("o"), None),
+        condition: Expression::ScalarFunction(ScalarFunctionApplication {
+            function: ScalarFunction::Eq,
+            args: vec![
+                *mir_field_access("o", "y", true),
+                Expression::Literal(LiteralValue::Integer(1)),
+            ],
+            is_nullable: true,
+        }),
+        cache: SchemaCache::new(),
+    });
+    let state = SchemaInferenceState::new(
+        0,
+        SchemaEnvironment::new(),
+        &CATALOG,
+        map! {},
+        SchemaCheckingMode::Relaxed,
+    );
+    // Populate the caches the way the optimizer pipeline does before stage movement runs.
+    input.schema(&state).unwrap();
+
+    let (actual, changed) = StageMovementOptimizer::move_stages(input, &state);
+    assert!(changed);
+    let Stage::Project(Project { source: moved, .. }) = actual else {
+        panic!("expected the Filter to move below the Project, got {actual:?}");
+    };
+
+    let schema_env = moved.schema(&state).unwrap().schema_env;
+    assert!(schema_env.contains_key(&Key::collection("bar", 0)));
+    assert!(!schema_env.contains_key(&Key::aliased("o", 0)));
+}

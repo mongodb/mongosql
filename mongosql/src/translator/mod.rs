@@ -137,7 +137,7 @@ impl MqlTranslator {
                     needs_replacement = true;
                     (mapped_name.name.clone(), "".to_string())
                 }
-                DatasourceName::Aliased(name) => {
+                DatasourceName::Aliased(name) | DatasourceName::Collection(name) => {
                     if *name != *mapped_name.name {
                         needs_replacement = true;
                         (mapped_name.name.clone(), name.clone())

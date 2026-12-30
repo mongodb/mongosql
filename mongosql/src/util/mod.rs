@@ -87,7 +87,7 @@ pub(crate) fn mir_project_collection(
         })),
         expression: BindingTuple(map! {
             Key::aliased(expected_name, scope) => mir::Expression::Reference(mir::ReferenceExpr {
-                key: Key::aliased(collection_name, scope),
+                key: Key::collection(collection_name, scope),
             }),
         }),
         cache: mir::schema::SchemaCache::new(),
@@ -115,7 +115,7 @@ pub(crate) fn mir_project_bot_collection(collection_name: &str) -> Box<mir::Stag
             cache: mir::schema::SchemaCache::new(),
         })),
         expression: BindingTuple(map! {
-            Key::bot(0u16) => mir::Expression::Reference((collection_name, 0u16).into()),
+            Key::bot(0u16) => mir::Expression::Reference(Key::collection(collection_name, 0).into()),
         }),
         cache: mir::schema::SchemaCache::new(),
     }))
@@ -160,6 +160,48 @@ pub(crate) fn mir_field_access_multi_part(
 pub(crate) fn mir_field_path(datasource_name: &str, field_names: Vec<&str>) -> mir::FieldPath {
     mir::FieldPath::new(
         make_key(datasource_name),
+        field_names.into_iter().map(String::from).collect(),
+    )
+}
+
+/// mir_collection_field_access is mir_field_access for a stage that sits
+/// directly on a bare Collection, with no aliasing Project in between.
+#[cfg(test)]
+pub(crate) fn mir_collection_field_access(
+    collection_name: &str,
+    field_name: &str,
+    is_nullable: bool,
+) -> Box<mir::Expression> {
+    mir_collection_field_access_multi_part(collection_name, vec![field_name], is_nullable)
+}
+
+#[cfg(test)]
+pub(crate) fn mir_collection_field_access_multi_part(
+    collection_name: &str,
+    field_names: Vec<&str>,
+    is_nullable: bool,
+) -> Box<mir::Expression> {
+    field_names.into_iter().fold(
+        Box::new(mir::Expression::Reference(
+            Key::collection(collection_name, 0).into(),
+        )),
+        |acc, field_name| {
+            Box::new(mir::Expression::FieldAccess(mir::FieldAccess {
+                expr: acc,
+                field: field_name.to_string(),
+                is_nullable,
+            }))
+        },
+    )
+}
+
+#[cfg(test)]
+pub(crate) fn mir_collection_field_path(
+    collection_name: &str,
+    field_names: Vec<&str>,
+) -> mir::FieldPath {
+    mir::FieldPath::new(
+        Key::collection(collection_name, 0),
         field_names.into_iter().map(String::from).collect(),
     )
 }

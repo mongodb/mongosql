@@ -64,7 +64,7 @@ impl MqlTranslator {
     ) -> String {
         match datasource {
             DatasourceName::Bottom => unique_bot_name.to_string(),
-            DatasourceName::Aliased(s) => s.clone(),
+            DatasourceName::Aliased(s) | DatasourceName::Collection(s) => s.clone(),
         }
     }
 

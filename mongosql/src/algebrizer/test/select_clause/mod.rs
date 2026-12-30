@@ -85,14 +85,14 @@ test_algebrize!(
             source: Box::new(source()),
             keys: vec![mir::OptionallyAliasedExpr::Aliased(mir::AliasedExpr {
                 alias: "__groupKey0".into(),
-                expr: Expression::Reference(("baz", 1u16).into()),
+                expr: Expression::Reference(Key::collection("baz", 1u16).into()),
             }),],
             aggregations: vec![],
             cache: SchemaCache::new(),
             scope: 1,
         })),
         expression: map! {
-            ("baz", 1u16).into() => Expression::FieldAccess(mir::FieldAccess {
+            Key::collection("baz", 1u16) => Expression::FieldAccess(mir::FieldAccess {
                 expr: Box::new(Expression::Reference(Key::bot(1u16).into())),
             field: "__groupKey0".into(),
                 is_nullable: true,

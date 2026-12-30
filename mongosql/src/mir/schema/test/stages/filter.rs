@@ -8,6 +8,7 @@ use crate::{
     set, test_schema, unchecked_unique_linked_hash_map,
 };
 use agg_ast::definitions::Namespace;
+use mongosql_datastructures::binding_tuple::Key;
 
 fn true_mir() -> Expression {
     Expression::Literal(LiteralValue::Boolean(true))
@@ -102,7 +103,7 @@ test_schema!(
     input = Stage::Filter(Filter {
         source: Box::new(test_source()),
         condition: Expression::FieldAccess(FieldAccess::new(
-            Expression::Reference(("foo", 0u16).into()).into(),
+            Expression::Reference(Key::collection("foo", 0u16).into()).into(),
             "bar".into(),
         )),
         cache: SchemaCache::new(),

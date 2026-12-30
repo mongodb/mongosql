@@ -9,6 +9,7 @@ use crate::{
     set, test_schema,
 };
 use agg_ast::definitions::Namespace;
+use mongosql_datastructures::binding_tuple::Key;
 
 /// Most tests use the same source, path, and cache for the Unwind stage.
 /// Typically, only the index and outer parameters change, so this helper
@@ -21,7 +22,7 @@ fn make_unwind(index: Option<String>, outer: bool) -> Stage {
             cache: SchemaCache::new(),
         })),
         path: FieldPath {
-            key: ("foo", 0u16).into(),
+            key: Key::collection("foo", 0u16),
             fields: vec!["arr".to_string()],
             is_nullable: true,
         },
@@ -48,7 +49,7 @@ mod no_index {
         path_result_schema_is_inner_schema_when_path_must_be_array,
         expected = Ok(ResultSet {
             schema_env: map! {
-                ("foo", 0u16).into() => Schema::Document(Document {
+                Key::collection("foo", 0u16) => Schema::Document(Document {
                     keys: map! {
                         "arr".into() => Schema::Atomic(Atomic::String),
                     },
@@ -75,7 +76,7 @@ mod no_index {
         path_result_schema_is_any_of_inner_schemas_and_other_schemas_when_path_may_be_array_but_never_null_or_missing,
         expected = Ok(ResultSet {
             schema_env: map! {
-                ("foo", 0u16).into() => Schema::Document(Document {
+                Key::collection("foo", 0u16) => Schema::Document(Document {
                     keys: map! {
                         "arr".into() => Schema::AnyOf(set! [
                             Schema::Atomic(Atomic::Double),
@@ -110,7 +111,7 @@ mod no_index {
         path_result_schema_is_inner_schema_when_path_may_be_array_null_or_missing,
         expected = Ok(ResultSet {
             schema_env: map! {
-                ("foo", 0u16).into() => Schema::Document(Document {
+                Key::collection("foo", 0u16) => Schema::Document(Document {
                     keys: map! {
                         "arr".into() => Schema::Atomic(Atomic::String),
                     },
@@ -141,7 +142,7 @@ mod no_index {
         path_result_schema_is_unchanged_when_path_not_array_and_not_nullish,
         expected = Ok(ResultSet {
             schema_env: map! {
-                ("foo", 0u16).into() => Schema::Document(Document {
+                Key::collection("foo", 0u16) => Schema::Document(Document {
                     keys: map! {
                         "arr".into() => Schema::Atomic(Atomic::Integer),
                     },
@@ -168,7 +169,7 @@ mod no_index {
         path_result_schema_is_non_nullish_when_path_not_array_but_may_be_nullish,
         expected = Ok(ResultSet {
             schema_env: map! {
-                ("foo", 0u16).into() => Schema::Document(Document {
+                Key::collection("foo", 0u16) => Schema::Document(Document {
                     keys: map! {
                         "arr".into() => Schema::Atomic(Atomic::Integer),
                     },
@@ -198,7 +199,7 @@ mod no_index {
         path_result_schema_retains_path_schema_nullability_from_within_array_regardless_of_outer_false,
         expected = Ok(ResultSet {
             schema_env: map! {
-                ("foo", 0u16).into() => Schema::Document(Document {
+                Key::collection("foo", 0u16) => Schema::Document(Document {
                     keys: map! {
                         "arr".into() => Schema::AnyOf(set![
                             Schema::Atomic(Atomic::String),
@@ -274,7 +275,7 @@ mod no_index {
             path_result_schema_is_any_of_inner_schema_or_missing_when_path_must_be_array,
             expected = Ok(ResultSet {
                 schema_env: map! {
-                    ("foo", 0u16).into() => Schema::Document(Document {
+                    Key::collection("foo", 0u16) => Schema::Document(Document {
                         keys: map! {
                             "arr".into() => Schema::AnyOf(set! [
                                 Schema::Atomic(Atomic::String),
@@ -304,7 +305,7 @@ mod no_index {
             path_result_schema_is_any_of_inner_schemas_or_other_schemas_or_missing_when_path_may_be_array_but_never_null_or_missing,
             expected = Ok(ResultSet {
                 schema_env: map! {
-                    ("foo", 0u16).into() => Schema::Document(Document {
+                    Key::collection("foo", 0u16) => Schema::Document(Document {
                         keys: map! {
                             "arr".into() => Schema::AnyOf(set! [
                                 Schema::Atomic(Atomic::Double),
@@ -340,7 +341,7 @@ mod no_index {
             path_result_schema_is_any_of_inner_schema_null_or_missing_when_path_may_be_array_null_or_missing,
             expected = Ok(ResultSet {
                 schema_env: map! {
-                    ("foo", 0u16).into() => Schema::Document(Document {
+                    Key::collection("foo", 0u16) => Schema::Document(Document {
                         keys: map! {
                             "arr".into() => Schema::AnyOf(set! [
                                 Schema::Atomic(Atomic::String),
@@ -375,7 +376,7 @@ mod no_index {
             path_result_schema_is_unchanged_when_path_not_array,
             expected = Ok(ResultSet {
                 schema_env: map! {
-                    ("foo", 0u16).into() => Schema::Document(Document {
+                    Key::collection("foo", 0u16) => Schema::Document(Document {
                         keys: map! {
                             "arr".into() => Schema::AnyOf(set! [
                                 Schema::Atomic(Atomic::Integer),
@@ -413,7 +414,7 @@ mod index_does_not_conflict {
             index_result_schema_is_not_nullable_when_path_must_be_array,
             expected = Ok(ResultSet {
                 schema_env: map! {
-                    ("foo", 0u16).into() => Schema::Document(Document {
+                    Key::collection("foo", 0u16) => Schema::Document(Document {
                         keys: map! {
                             "arr".into() => Schema::Atomic(Atomic::String),
                             "idx".into() => Schema::Atomic(Atomic::Long),
@@ -441,7 +442,7 @@ mod index_does_not_conflict {
             index_result_schema_is_nullable_when_path_may_be_array_but_never_null_or_missing,
             expected = Ok(ResultSet {
                 schema_env: map! {
-                    ("foo", 0u16).into() => Schema::Document(Document {
+                    Key::collection("foo", 0u16) => Schema::Document(Document {
                         keys: map! {
                             "arr".into() => Schema::AnyOf(set![
                                 Schema::Atomic(Atomic::Double),
@@ -480,7 +481,7 @@ mod index_does_not_conflict {
             index_result_schema_is_not_nullable_when_path_may_be_array_null_or_missing,
             expected = Ok(ResultSet {
                 schema_env: map! {
-                    ("foo", 0u16).into() => Schema::Document(Document {
+                    Key::collection("foo", 0u16) => Schema::Document(Document {
                         keys: map! {
                             "arr".into() => Schema::Atomic(Atomic::String),
                             "idx".into() => Schema::Atomic(Atomic::Long),
@@ -512,7 +513,7 @@ mod index_does_not_conflict {
             index_result_schema_is_exactly_null_when_path_not_array,
             expected = Ok(ResultSet {
                 schema_env: map! {
-                    ("foo", 0u16).into() => Schema::Document(Document {
+                    Key::collection("foo", 0u16) => Schema::Document(Document {
                         keys: map! {
                             "arr".into() => Schema::Atomic(Atomic::Integer),
                             "idx".into() => Schema::Atomic(Atomic::Null),
@@ -544,7 +545,7 @@ mod index_does_not_conflict {
             index_result_schema_is_nullable_when_path_must_be_array,
             expected = Ok(ResultSet {
                 schema_env: map! {
-                    ("foo", 0u16).into() => Schema::Document(Document {
+                    Key::collection("foo", 0u16) => Schema::Document(Document {
                         keys: map! {
                             "arr".into() => Schema::AnyOf(set! [
                                 Schema::Atomic(Atomic::String),
@@ -578,7 +579,7 @@ mod index_does_not_conflict {
             index_result_schema_is_nullable_when_path_may_be_array_but_never_null_or_missing,
             expected = Ok(ResultSet {
                 schema_env: map! {
-                    ("foo", 0u16).into() => Schema::Document(Document {
+                    Key::collection("foo", 0u16) => Schema::Document(Document {
                         keys: map! {
                             "arr".into() => Schema::AnyOf(set![
                                 Schema::Atomic(Atomic::Double),
@@ -618,7 +619,7 @@ mod index_does_not_conflict {
             index_result_schema_is_nullable_when_path_may_be_array_null_or_missing,
             expected = Ok(ResultSet {
                 schema_env: map! {
-                    ("foo", 0u16).into() => Schema::Document(Document {
+                    Key::collection("foo", 0u16) => Schema::Document(Document {
                         keys: map! {
                             "arr".into() => Schema::AnyOf(set! [
                                 Schema::Atomic(Atomic::String),
@@ -657,7 +658,7 @@ mod index_does_not_conflict {
             index_result_schema_is_exactly_null_when_path_not_array,
             expected = Ok(ResultSet {
                 schema_env: map! {
-                    ("foo", 0u16).into() => Schema::Document(Document {
+                    Key::collection("foo", 0u16) => Schema::Document(Document {
                         keys: map! {
                             "arr".into() => Schema::Atomic(Atomic::Integer),
                             "idx".into() => Schema::Atomic(Atomic::Null),
@@ -686,7 +687,7 @@ mod index_does_not_conflict {
         index_is_put_at_top_level_even_when_path_is_nested,
         expected = Ok(ResultSet {
             schema_env: map! {
-                ("foo", 0u16).into() => Schema::Document(Document {
+                Key::collection("foo", 0u16) => Schema::Document(Document {
                     keys: map! {
                         "a".into() => Schema::Document(Document {
                             keys: map! {
@@ -720,7 +721,7 @@ mod index_does_not_conflict {
                 cache: SchemaCache::new(),
             })),
             path: FieldPath {
-                key: ("foo", 0u16).into(),
+                key: Key::collection("foo", 0u16),
                 fields: vec!["a".to_string(), "b".to_string(), "arr".to_string()],
                 is_nullable: false,
             },
@@ -757,7 +758,7 @@ mod index_does_not_conflict {
         index_conflicts_are_only_checked_against_path_datasource,
         expected = Ok(ResultSet {
             schema_env: map! {
-                ("foo", 0u16).into() => Schema::Document(Document {
+                Key::collection("foo", 0u16) => Schema::Document(Document {
                     keys: map! {
                         "arr".into() => Schema::Atomic(Atomic::String),
                         "idx".into() => Schema::Atomic(Atomic::Long),
@@ -766,7 +767,7 @@ mod index_does_not_conflict {
                     additional_properties: false,
                     ..Default::default()
                     }),
-                ("bar", 0u16).into() => Schema::Document(Document {
+                Key::collection("bar", 0u16) => Schema::Document(Document {
                     keys: map! {
                         "idx".into() => Schema::Atomic(Atomic::String),
                     },
@@ -795,7 +796,7 @@ mod index_does_not_conflict {
                 cache: SchemaCache::new(),
             })),
             path: FieldPath {
-                key: ("foo", 0u16).into(),
+                key: Key::collection("foo", 0u16),
                 fields: vec!["arr".to_string()],
                 is_nullable: false,
             },
@@ -848,7 +849,7 @@ mod index_may_conflict {
         succeed_in_relaxed_mode,
         expected = Ok(ResultSet {
             schema_env: map! {
-                ("foo", 0u16).into() => Schema::Document(Document {
+                Key::collection("foo", 0u16) => Schema::Document(Document {
                     keys: map! {
                         "arr".into() => Schema::Atomic(Atomic::String),
                         "idx".into() => Schema::Atomic(Atomic::Long),

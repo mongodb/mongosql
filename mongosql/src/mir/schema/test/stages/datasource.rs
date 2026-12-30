@@ -8,6 +8,7 @@ use crate::{
     set, test_schema, unchecked_unique_linked_hash_map,
 };
 use agg_ast::definitions::Namespace;
+use mongosql_datastructures::binding_tuple::Key;
 
 mod collection {
     use super::*;
@@ -41,7 +42,7 @@ mod collection {
         collection_schema_namespace_in_catalog,
         expected = Ok(ResultSet {
             schema_env: map! {
-                ("bar", 0u16).into() => Schema::Atomic(Atomic::Integer),
+                Key::collection("bar", 0u16) => Schema::Atomic(Atomic::Integer),
             },
             min_size: 0,
             max_size: None,
