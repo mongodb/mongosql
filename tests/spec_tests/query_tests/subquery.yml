@@ -99,3 +99,17 @@ tests:
     query: "SELECT e.name AS name FROM employees AS e WHERE EXISTS (SELECT n FROM department AS d GROUP BY e.name AS n HAVING n = 'a')"
     result:
       - { "": { "name": "a" } }
+
+  - description: IN subquery comparing an outer field to a literal
+    current_db: spec_query_subquery
+    query: "SELECT e.name AS name FROM employees AS e WHERE e.department_id IN (SELECT d._id FROM department AS d WHERE e.salary > 3)"
+    result:
+      - { "": { "name": "b" } }
+      - { "": { "name": "c" } }
+
+  - description: scalar subquery comparing an outer field to a literal
+    current_db: spec_query_subquery
+    query: "SELECT e.name AS name FROM employees AS e WHERE (SELECT COUNT(*) FROM department AS d WHERE e.salary > 3) > 0"
+    result:
+      - { "": { "name": "b" } }
+      - { "": { "name": "c" } }

@@ -292,6 +292,16 @@ tests:
       - { "": { "child_id": 3, "parent_id": 2 } }
       - { "": { "child_id": 3, "parent_id": 3 } }
 
+  - description: left join with ON clause disjunction of a lhs static comparison and a rhs static comparison
+    current_db: spec_query_join
+    query: "SELECT c._id AS child_id, p._id AS parent_id FROM children c LEFT JOIN parents p ON c._id > 2 OR p._id = 1"
+    result:
+      - { "": { "child_id": 1, "parent_id": 1 } }
+      - { "": { "child_id": 2, "parent_id": 1 } }
+      - { "": { "child_id": 3, "parent_id": 1 } }
+      - { "": { "child_id": 3, "parent_id": 2 } }
+      - { "": { "child_id": 3, "parent_id": 3 } }
+
   - description: left join followed by WHERE with static comparison on rhs value filters out left hand side docs that do not match the WHERE
     current_db: spec_query_join
     query: "SELECT * FROM bar LEFT JOIN bar2 ON bar._id = bar2._id WHERE bar2.baz = 63"

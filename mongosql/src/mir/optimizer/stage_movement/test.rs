@@ -476,6 +476,38 @@ test_move_stage_no_op!(
     })
 );
 
+// Substituting the group key would leave the MatchFilter referencing `left`, a let variable in the
+// subquery, which native match language cannot express.
+test_move_stage_no_op!(
+    do_not_move_match_filter_below_group_whose_key_aliases_a_correlated_field,
+    Stage::MqlIntrinsic(MqlStage::LateralJoin(LateralJoin {
+        join_type: JoinType::Left,
+        source: mir_project_collection(Some("foo"), "bar", Some("left"), None),
+        subquery: Stage::MqlIntrinsic(MqlStage::MatchFilter(Box::new(MatchFilter {
+            source: Stage::Group(Group {
+                source: mir_project_collection(Some("foo"), "bar2", Some("o"), None),
+                keys: vec![mir::OptionallyAliasedExpr::Aliased(mir::AliasedExpr {
+                    alias: "s".to_string(),
+                    expr: *mir_field_access("left", "y", true),
+                })],
+                aggregations: vec![],
+                cache: SchemaCache::new(),
+                scope: 0,
+            })
+            .into(),
+            condition: MatchQuery::Comparison(MatchLanguageComparison {
+                function: MatchLanguageComparisonOp::Eq,
+                input: Some(mir_field_path("__bot__", vec!["s"])),
+                arg: LiteralValue::Integer(1),
+                cache: SchemaCache::new(),
+            }),
+            cache: SchemaCache::new(),
+        })))
+        .into(),
+        cache: SchemaCache::new(),
+    }))
+);
+
 test_move_stage_no_op!(
     do_not_move_sort_above_project_when_nonsubstitutable_complex_expression_is_used,
     Stage::Limit(Limit {

@@ -1063,3 +1063,11 @@ test_rewrite_to_match_language!(
     expected_changed = true,
     input = lateral_join_stage(filter_stage(int_gt_5("foo")))
 );
+
+// One correlated operand is enough to keep the whole condition in $expr.
+test_rewrite_to_match_language_no_op!(
+    do_not_rewrite_disjunction_mixing_lateral_join_source_and_subquery,
+    lateral_join_stage(filter_stage(Expression::ScalarFunction(
+        ScalarFunctionApplication::new(ScalarFunction::Or, vec![int_gt_5("left"), int_gt_5("foo")])
+    )))
+);
