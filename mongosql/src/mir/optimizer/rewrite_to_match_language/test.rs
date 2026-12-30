@@ -11,7 +11,10 @@ use crate::{
     },
     schema::{Atomic, Document, Schema, SchemaEnvironment},
     set, unchecked_unique_linked_hash_map,
-    util::{mir_collection, mir_field_access, mir_field_access_multi_part, mir_field_path},
+    util::{
+        mir_collection, mir_field_access, mir_field_access_multi_part, mir_field_path,
+        mir_project_collection,
+    },
 };
 use agg_ast::definitions::Namespace;
 use lazy_static::lazy_static;
@@ -78,7 +81,7 @@ fn singleton_project(expr: Expression) -> Stage {
 
 fn filter_stage(condition: Expression) -> Stage {
     Stage::Filter(Filter {
-        source: mir_collection("db", "foo"),
+        source: mir_project_collection(Some("db"), "foo", None, None),
         condition,
         cache: SchemaCache::new(),
     })
@@ -86,7 +89,7 @@ fn filter_stage(condition: Expression) -> Stage {
 
 fn match_filter_stage(condition: MatchQuery) -> Stage {
     Stage::MqlIntrinsic(MqlStage::MatchFilter(Box::new(MatchFilter {
-        source: mir_collection("db", "foo"),
+        source: mir_project_collection(Some("db"), "foo", None, None),
         condition,
         cache: SchemaCache::new(),
     })))
@@ -507,12 +510,12 @@ test_rewrite_to_match_language!(
     rewrite_boolean_field_access_to_equal_comparison,
     expected = match_filter_stage(MatchQuery::Comparison(MatchLanguageComparison {
         function: MatchLanguageComparisonOp::Eq,
-        input: Some(mir_field_path("is_active", vec!["bool"])),
+        input: Some(mir_field_path("foo", vec!["is_active"])),
         arg: LiteralValue::Boolean(true),
         cache: SchemaCache::new(),
     })),
     expected_changed = true,
-    input = filter_stage(*mir_field_access("is_active", "bool", true))
+    input = filter_stage(*mir_field_access("foo", "is_active", true))
 );
 
 // NOT over a rewritable leaf (a bare boolean field access). This also pins the
@@ -1020,4 +1023,51 @@ test_rewrite_to_match_language_no_op!(
         ],
         is_nullable: false,
     }))
+);
+
+fn lateral_join_stage(subquery: Stage) -> Stage {
+    Stage::MqlIntrinsic(MqlStage::LateralJoin(LateralJoin {
+        join_type: JoinType::Left,
+        source: mir_project_collection(Some("db"), "foo", Some("left"), None),
+        subquery: Box::new(subquery),
+        cache: SchemaCache::new(),
+    }))
+}
+
+fn int_gt_5(datasource: &str) -> Expression {
+    Expression::ScalarFunction(ScalarFunctionApplication::new(
+        ScalarFunction::Gt,
+        vec![
+            *mir_field_access(datasource, "int", true),
+            Expression::Literal(LiteralValue::Integer(5)),
+        ],
+    ))
+}
+
+// `left` is a `let` variable in the subquery, which match language cannot reference.
+test_rewrite_to_match_language_no_op!(
+    do_not_rewrite_condition_on_lateral_join_source,
+    lateral_join_stage(filter_stage(int_gt_5("left")))
+);
+
+test_rewrite_to_match_language!(
+    rewrite_condition_local_to_lateral_join_subquery,
+    expected = lateral_join_stage(match_filter_stage(MatchQuery::Comparison(
+        MatchLanguageComparison {
+            function: MatchLanguageComparisonOp::Gt,
+            input: Some(mir_field_path("foo", vec!["int"])),
+            arg: LiteralValue::Integer(5),
+            cache: SchemaCache::new(),
+        }
+    ))),
+    expected_changed = true,
+    input = lateral_join_stage(filter_stage(int_gt_5("foo")))
+);
+
+// One correlated operand is enough to keep the whole condition in $expr.
+test_rewrite_to_match_language_no_op!(
+    do_not_rewrite_disjunction_mixing_lateral_join_source_and_subquery,
+    lateral_join_stage(filter_stage(Expression::ScalarFunction(
+        ScalarFunctionApplication::new(ScalarFunction::Or, vec![int_gt_5("left"), int_gt_5("foo")])
+    )))
 );

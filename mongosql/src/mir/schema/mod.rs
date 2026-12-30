@@ -112,6 +112,11 @@ pub trait CachedSchema {
         }
     }
 
+    /// Clear the cached result so that the next call to `schema()` recomputes it.
+    fn clear_cached_schema(&self) {
+        self.get_cache().0.replace(None);
+    }
+
     /// Run schema checking algorithm for a node.
     fn check_schema(&self, state: &SchemaInferenceState) -> Result<Self::ReturnType, Error>;
 

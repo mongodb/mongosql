@@ -38,7 +38,10 @@ use crate::{
     mir::{
         ExistsExpr, Expression, FieldAccess, FieldPath, Filter, Group, MatchQuery, MqlStage,
         Project, ReferenceExpr, Sort, Stage, SubqueryComparison, SubqueryExpr, Unwind,
-        binding_tuple::Key, optimizer::util::insert_field_path_and_all_ancestors, visitor::Visitor,
+        binding_tuple::Key,
+        optimizer::util::insert_field_path_and_all_ancestors,
+        schema::{CachedSchema, SchemaInferenceState},
+        visitor::Visitor,
         visitor_ref::VisitorRef,
     },
     util::unique_linked_hash_map::UniqueLinkedHashMap,
@@ -557,6 +560,13 @@ impl Stage {
         let mut visitor = SingleStageDatasourceUseVisitor::default();
         visitor.visit_stage(self);
         visitor.datasource_uses
+    }
+
+    /// Returns `true` if this Stage produces every datasource in `uses`, i.e. none of them are
+    /// correlated. Returns `false` if the schema cannot be computed, since that cannot be proven.
+    pub fn produces_datasources(&self, uses: &HashSet<Key>, state: &SchemaInferenceState) -> bool {
+        self.schema(state)
+            .is_ok_and(|rs| uses.iter().all(|key| rs.has_datasource(key)))
     }
 
     pub fn substitute(self, theta: HashMap<Key, Expression>) -> Result<Self, Box<Self>> {
