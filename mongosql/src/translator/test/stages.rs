@@ -614,6 +614,38 @@ mod collection {
             cache: mir::schema::SchemaCache::new(),
         })
     );
+
+    // A Collection registers $$ROOT under a Collection key, never under an alias with the same name.
+    #[test]
+    fn collection_registers_root_under_collection_key() {
+        use crate::{
+            mapping_registry::{MqlMappingRegistryValue, MqlReferenceType},
+            mir, options, translator,
+            util::ROOT_NAME,
+        };
+        use mongosql_datastructures::binding_tuple::Key;
+
+        let mut translator = translator::MqlTranslator::new(options::SqlOptions::default());
+        translator
+            .translate_stage(mir::Stage::Collection(mir::Collection {
+                db: "test_db".into(),
+                collection: "foo".into(),
+                cache: mir::schema::SchemaCache::new(),
+            }))
+            .unwrap();
+
+        assert_eq!(
+            Some(&MqlMappingRegistryValue::new(
+                ROOT_NAME.to_string(),
+                MqlReferenceType::Variable
+            )),
+            translator.mapping_registry.get(&Key::collection("foo", 0)),
+        );
+        assert_eq!(
+            None,
+            translator.mapping_registry.get(&Key::aliased("foo", 0))
+        );
+    }
 }
 
 mod array {

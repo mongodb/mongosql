@@ -2721,3 +2721,52 @@ test_move_stage_no_op!(
         cache: SchemaCache::new(),
     })
 );
+
+// A stage's cached schema names its source's datasources. After moving below an aliasing Project,
+// the stage sits on the bare Collection, so a stale cache would still name the alias.
+#[test]
+fn moved_stage_schema_is_recomputed_below_project() {
+    use crate::{
+        mir::{
+            Expression, Filter, LiteralValue, Project, ScalarFunction, ScalarFunctionApplication,
+            Stage,
+            binding_tuple::Key,
+            optimizer::stage_movement::StageMovementOptimizer,
+            schema::{CachedSchema, SchemaCache, SchemaCheckingMode, SchemaInferenceState},
+        },
+        schema::SchemaEnvironment,
+        util::{mir_field_access, mir_project_collection},
+    };
+
+    let input = Stage::Filter(Filter {
+        source: mir_project_collection(Some("foo"), "bar", Some("o"), None),
+        condition: Expression::ScalarFunction(ScalarFunctionApplication {
+            function: ScalarFunction::Eq,
+            args: vec![
+                *mir_field_access("o", "y", true),
+                Expression::Literal(LiteralValue::Integer(1)),
+            ],
+            is_nullable: true,
+        }),
+        cache: SchemaCache::new(),
+    });
+    let state = SchemaInferenceState::new(
+        0,
+        SchemaEnvironment::new(),
+        &CATALOG,
+        map! {},
+        SchemaCheckingMode::Relaxed,
+    );
+    // Populate the caches the way the optimizer pipeline does before stage movement runs.
+    input.schema(&state).unwrap();
+
+    let (actual, changed) = StageMovementOptimizer::move_stages(input, &state);
+    assert!(changed);
+    let Stage::Project(Project { source: moved, .. }) = actual else {
+        panic!("expected the Filter to move below the Project, got {actual:?}");
+    };
+
+    let schema_env = moved.schema(&state).unwrap().schema_env;
+    assert!(schema_env.contains_key(&Key::collection("bar", 0)));
+    assert!(!schema_env.contains_key(&Key::aliased("o", 0)));
+}
